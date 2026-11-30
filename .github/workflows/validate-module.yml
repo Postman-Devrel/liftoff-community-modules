@@ -1,9 +1,17 @@
 name: Validate Module Submission
 
+# Runs the PR's own code with a read-only token and no secrets, so it is safe
+# for fork PRs. It writes a JSON report as an artifact; pr-feedback.yml turns
+# that into the sticky comment and labels.
+
 on:
   pull_request:
     paths:
       - "modules/**"
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -22,40 +30,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate module(s)
-        run: node scripts/validate.js
-
-  check-new-module:
-    name: Check for collisions with liftoff
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Fetch existing module IDs from liftoff
+      - name: List changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          # Pull the list of module directories from the main liftoff repo
-          EXISTING=$(curl -s "https://api.github.com/repos/Postman-DevRel/liftoff/contents/src/content/modules" \
-            -H "Accept: application/vnd.github.v3+json" | \
-            jq -r '.[] | select(.type=="dir") | .name')
+          mkdir -p feedback
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[] | select(.status != "removed") | .filename' > feedback/changed-files.txt
+          echo "$PR_NUMBER" > feedback/pr-number.txt
 
-          echo "Existing modules in liftoff:"
-          echo "$EXISTING"
+      - name: Validate module(s)
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node scripts/validate.js --json feedback/report.json --changed-files feedback/changed-files.txt --pr-author "$PR_AUTHOR"
 
-          # Check each submitted module for ID collision
-          COLLISION=0
-          for dir in modules/*/; do
-            MODULE_ID=$(basename "$dir")
-            if echo "$EXISTING" | grep -qx "$MODULE_ID"; then
-              echo "::error::Module ID '$MODULE_ID' already exists in the main liftoff repo"
-              COLLISION=1
-            fi
-          done
-
-          if [ "$COLLISION" -eq 1 ]; then
-            exit 1
-          fi
-
-          echo "No collisions found."
+      - name: Upload report for the feedback comment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-feedback
+          path: feedback/
+          retention-days: 7

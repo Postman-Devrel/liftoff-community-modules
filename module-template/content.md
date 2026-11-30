@@ -1,42 +1,48 @@
+**AUTHOR:** Your Name (@your-github-handle)
+**OUTCOME:** A Postman workspace with a collection that calls the Postman Echo API.
+
 # My Module Title
 
-A clear description of what learners will build and learn in this module.
-Aim for 2–3 sentences that explain the hands-on outcome. Supports **Markdown**.
+In one or two plain sentences, say what the learner learns and what they actually do. Name the API they'll use.
 
 ## Part 1: Get Set Up
 
-Set up the workspace and tools you'll need for the rest of this module.
+Set up the workspace you'll use for the rest of this module.
 
 ### Step 1: Create a Workspace
 
-A **workspace** is your home base in Postman — collections, requests, and variables all belong to one.
+A dedicated workspace keeps everything you build in this module in one place, so it's easy to find and easy to check.
 
-1. Open the **Postman desktop app**.
-2. Click **Workspaces** in the top navigation → **Create Workspace**.
-3. Name it **My Module Name** and set visibility to **Personal**.
-4. Click **Create Workspace**.
+1. Open the **Postman desktop app** ([download Postman](https://www.postman.com/downloads/) if you don't have it).
+2. Click **Workspaces** in the top navigation → **Create**.
+3. In **Workspace name**, enter your name followed by the module name, e.g. *Alex - My Module*:
 
-Paste the workspace URL or ID below to verify.
+```text-editable
+[your name] - My Module
+```
 
-**Validation:** An internal workspace named "My Module Name" exists and was created by the current user.
+4. For **Who can access**, choose **Only you and invited people**. **Internal** is already selected.
+5. Leave the template on **Blank workspace**, then click **Create Workspace**.
 
-### Step 2: Do Something Manually
+**Validation:** A workspace named "<name> - My Module" exists and was created by the current user.
 
-This step demonstrates a manual validation — the learner self-reports completion because it can't be auto-checked via the API.
+### Step 2: Explore the Workspace
+
+Before you build anything, take a minute to learn where things live. This step is self-reported, because there's nothing in the Postman API to check.
 
 1. Open the workspace you just created.
-2. Explore the sidebar and familiarize yourself with the layout.
+2. Find **Collections**, **Environments** and **History** in the left sidebar.
 3. Click **Done** when you're ready to move on.
 
-**Validation:** [MANUAL] Learner confirms they explored the workspace UI.
+**Validation:** [MANUAL] Learner confirms they explored the workspace.
 
 ## Part 2: Build Something
 
-The core hands-on lesson where learners build the main artifact.
+Build the main thing this module is about.
 
-### Step 3: Build the Thing
+### Step 3: Build the Collection
 
-Now you'll create the core artifact for this module. This step uses an **input field** — you'll enter a value that gets passed to the validator.
+Collections hold your saved requests. You'll create one and send your first request.
 
 1. In the left sidebar, click **Collections** → **+**.
 2. Name the collection **My First Collection**.
@@ -47,15 +53,16 @@ https://postman-echo.com/get
 ```
 
 4. Click **Send** and confirm you see a **200 OK** response.
+5. Click **Save**.
 
-**Validation:** Collection "My First Collection" exists in the workspace with a GET request to postman-echo.com.
+**Validation:** A collection named "My First Collection" exists in the workspace with a GET request to postman-echo.com.
 
-### Step 4: Verify Your Work
+### Step 4: Run the Collection
 
-Review everything you've built and confirm it's working end to end.
+Running a collection sends every request in it and checks the results in one go.
 
-1. Open your collection and verify all requests are saved.
-2. Run the collection using the **Collection Runner**.
-3. Confirm all requests pass with **200 OK**.
+1. Hover over **My First Collection**, click **⋯** → **Run**.
+2. Click **Run My First Collection**.
+3. Confirm every request returns **200 OK**.
 
-**Validation:** All requests in the collection return successful responses.
+**Validation:** [MANUAL] Learner confirms the collection run passed.

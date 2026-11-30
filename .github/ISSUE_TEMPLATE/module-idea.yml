@@ -1,0 +1,33 @@
+name: 💡 Module idea
+description: Propose a module before you build it, and get early feedback.
+title: "Module idea: "
+labels: ["module-idea"]
+body:
+  - type: markdown
+    attributes:
+      value: You don't need to open an idea first, but it's a good way to check nobody else is building the same thing.
+  - type: input
+    id: title
+    attributes:
+      label: Working title
+      placeholder: Testing the Coffee API
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What will learners build?
+      description: One or two sentences. What exists in their Postman account at the end?
+    validations:
+      required: true
+  - type: textarea
+    id: outline
+    attributes:
+      label: Rough outline
+      description: Parts and steps, as bullet points. Rough is fine.
+  - type: checkboxes
+    id: building
+    attributes:
+      label: Are you building it?
+      options:
+        - label: Yes, I plan to open a PR for this

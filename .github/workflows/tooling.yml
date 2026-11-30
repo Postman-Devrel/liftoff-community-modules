@@ -1,0 +1,38 @@
+name: Tooling Tests
+
+# Tests the contributor tooling itself (generator, validator, PR bot) when it changes.
+
+on:
+  pull_request:
+    paths:
+      - "scripts/**"
+      - "test/**"
+      - "kit/**"
+      - "schema/**"
+      - "module-template/**"
+      - "package*.json"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: npm run test:tooling
+      - name: Template still generates cleanly
+        run: |
+          cp -r module-template modules/template-ci
+          sed -i 's/Your Name (@your-github-handle)/CI (@github-actions)/' modules/template-ci/content.md
+          node scripts/generate.js modules/template-ci
+          # The only errors allowed on an untouched template are "replace the template text" ones.
+          node scripts/validate.js modules/template-ci --json report.json || true
+          node -e 'const r=require("./report.json");const bad=r.findings.filter(f=>f.level==="error"&&f.code!=="template-text");if(bad.length){console.error(bad);process.exit(1)}console.log("template ok")'

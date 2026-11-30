@@ -5,24 +5,30 @@ This guide covers everything you need to write a great LiftOff learning module. 
 ## The Authoring Workflow
 
 ```
-content.md  →  npm run generate  →  module.json + validator stubs
-                                         ↓
-                                  npm run preview  →  http://localhost:3333
-                                         ↓
-                                    npm test  →  open PR
+npm run new  →  content.md  →  npm run generate  →  module.json + validator stubs
+                                                         ↓
+                                                  npm run preview  →  http://localhost:3333
+                                                         ↓
+                                                    npm test  →  open PR  →  bot feedback
 ```
 
-1. **Write** your `content.md` using the structured format below
-2. **Generate** `module.json` and validator stubs with `npm run generate modules/your-module`
-3. **Preview** in the browser with `npm run preview modules/your-module`
-4. **Validate** with `npm test`
-5. **Submit** a pull request
+1. **Start** with `npm run new`. It picks a free id, fills in your credit line and creates the files
+2. **Write** your `content.md` using the structured format below
+3. **Generate** `module.json` and validator stubs with `npm run generate modules/your-module`
+4. **Preview** in the browser with `npm run preview modules/your-module`
+5. **Check** with `npm test`. It runs the same checks as the PR bot
+6. **Submit** a pull request. See [CONTRIBUTING.md](../CONTRIBUTING.md) for what happens next
+
+For the finer details LiftOff supports (styled code blocks, widgets, images), see the [LiftOff authoring reference](./liftoff-reference.md). It's synced from LiftOff automatically.
 
 ## Content Format
 
 Your `content.md` uses markdown headings to define the module structure:
 
 ```markdown
+**AUTHOR:** Your Name (@your-github-handle)
+**OUTCOME:** One sentence: what the learner has built by the end.
+
 # Module Title
 
 A 2–3 sentence description of what learners will build and learn.
@@ -60,16 +66,19 @@ More instructions...
 | Markdown | Becomes | Notes |
 |----------|---------|-------|
 | `# Title` | Module title | Exactly one H1, must be the first heading |
-| Paragraph after H1 | Module description | 2–3 sentences, supports Markdown |
+| Paragraph after H1 | Module description | 1–2 plain sentences, at most ~280 characters. Say what the learner does and name the API |
 | `## Part N: Title` | Lesson | Groups related steps together |
 | Paragraph after H2 | Lesson description | Optional intro for the lesson |
-| `### Step N: Title` | Step | An individually validated task |
+| `### Step N: Title` | Step | An individually validated task. Number steps once across the whole module (Part 2 carries on from Part 1) |
 | `**Validation:**` | Validator hint | Describes what the API should check |
 
 ### Special markers
 
 | Marker | Where | Effect |
 |--------|-------|--------|
+| `**AUTHOR:** Name (@handle)` | Above the `# Title` | **Required.** Credits you in LiftOff (module page byline, contributor share card). Add one line per co-author. An optional link can follow: `**AUTHOR:** Jane Doe (@janedoe) https://jane.dev` |
+| `**OUTCOME:** …` | Above the `# Title` | **Required.** One sentence shown as "You'll build" |
+| `**REQUIRES:** Solo` | Above the `# Title` | Only if the module needs a paid Postman plan (Free, Solo, Team, Enterprise) |
 | `**PRIVATE**` | First 5 lines of the file | Sets `"private": true` — module is hidden from listings, accessible only via direct URL |
 | `[MANUAL]` | Inside a `**Validation:**` block | Step shows a "Done" button instead of "Validate" — for steps that can't be auto-checked |
 
@@ -137,10 +146,30 @@ Each step should validate one thing. If a step requires the learner to do three 
 
 - **Bold** UI elements: `**Create Workspace**`, `**Send**`
 - Numbered lists for sequential actions
-- Fenced code blocks for JSON payloads, URLs, and scripts
+- Fenced code blocks for JSON payloads, URLs, and scripts (tag them, see below)
 - Tables for reference data
-- Blockquotes for AI/Agent Mode prompts
+- Blockquotes **only** for AI/Agent Mode prompts. LiftOff renders every `>` blockquote as a purple box with a **Copy prompt** button
+- Callouts: start a paragraph with `**Tip:**`, `**Note:**`, `**Important:**` or `**Heads up:**` (no `>`) to get a coloured callout box
 - Links to external docs: `[Postman Docs](https://learning.postman.com/...)`
+
+### Tag your code fences
+
+LiftOff renders fenced blocks as purpose-built components, chosen by the fence tag. An untagged or wrongly tagged fence falls back to a plain code block, so tag every fence:
+
+| Content | Fence tag | Renders as |
+| --- | --- | --- |
+| Postman script (pre-request, post-response) | `javascript` | Editor window (`script.js`), line numbers, syntax colours |
+| Request or response body | `json` | Editor window (`body.json`). Use `json-editable` when the learner must change values |
+| A request URL | _no tag_ | Request bar with method pill and highlighted `{{variables}}`. **One URL per fence, one line.** Optional method: `GET {{baseUrl}}/items` |
+| Names the learner types (workspace names, etc.) | `text-editable` | Editable field. Use `[your name]` as the placeholder |
+| Shell commands with example output | `terminal` | Terminal window. Prefix commands with `$ `; other lines are output |
+| A prompt to paste into an AI agent | `prompt` | Agent prompt window. Optional `#! title:` line, and an example reply after `---` |
+| A file the learner saves | `file` | File window with download. First line `#! file: name.yaml` |
+| A data file (CSV/JSON) | `dataset` | Table preview with download. First line `#! file: data.csv` |
+| SQL | `sql` | Query editor. Optional example result after `---` |
+| Other terminal commands | `bash` | Code block with a copy button. Don't put a lone URL here |
+
+`npm run preview` renders all of these the way LiftOff does and lists any fence that dodges the styling. Directives and full examples are in the [LiftOff authoring reference](./liftoff-reference.md#lesson-code-fences--use-the-styled-components).
 
 ## Validation Types
 
@@ -173,13 +202,7 @@ Use `[MANUAL]` for steps that cannot be verified through the Postman API:
 
 ## Point Values
 
-The generator defaults all steps to **10 points**. After generating, edit `module.json` to adjust:
-
-| Points | When to use | Examples |
-|--------|------------|---------|
-| 10 | Setup steps, simple actions | Create workspace, fork repo |
-| 15–20 | Core learning steps | Build a collection, write a test |
-| 25+ | Complex or capstone steps | Run a full test suite, chain multiple requests |
+Every step in LiftOff is worth **10 points**, so learners can compare modules fairly. The generator sets that for you; leave it as it is unless the LiftOff team asks otherwise.
 
 ## Private Modules
 
@@ -212,7 +235,7 @@ Some steps need the learner to enter a value (a GitHub username, a URL, etc.) th
 
 ```json
 {
-  "id": "step-3-enter-username",
+  "id": "my-module-step-3-enter-username",
   "stepNumber": 3,
   "title": "Enter Your GitHub Username",
   "description": "...",
@@ -247,24 +270,7 @@ This renders as a panel above the first lesson.
 
 ## Badges
 
-Each module can have a completion badge — a 1024×1024 PNG displayed when the learner finishes all steps. Place a `badge.png` in your module directory:
-
-```
-modules/my-module/
-├── content.md
-├── module.json
-├── badge.png       ← 1024×1024 PNG
-└── validators/
-```
-
-**Style guidelines:**
-- Achievement emblem / shield / badge design
-- Dark or vibrant gradient background (not white — must look good on a dark UI)
-- Flat vector style, no photorealism
-- No text in the image
-- The module's accent color as the primary palette
-
-If no badge is present, the module's emoji icon is used as a fallback.
+Every module gets a completion badge, and **the LiftOff team designs it** during staging, so all badges share one style. You don't need to make one, and a `badge.png` in your PR won't be used. If you have an idea for your badge, put it in your PR description.
 
 ## Full Example
 
@@ -384,9 +390,11 @@ If you update `content.md` after generating, just run the generator again:
 npm run generate modules/my-module
 ```
 
-It preserves your existing color and icon from `module.json`, and only creates validator stubs for new steps — existing stubs are not overwritten.
+It keeps what you've tuned in `module.json` (color, icon, `inputField`, `widget`, `buildsOn`), refreshes `validators/types.ts`, and only creates validator stubs for new steps — existing stubs are never overwritten.
 
 ## Troubleshooting
+
+`npm test` explains every problem it finds and how to fix it. The most common ones are listed in [CONTRIBUTING.md → Fixing common problems](../CONTRIBUTING.md#fixing-common-problems).
 
 ### "No lessons found"
 Your `content.md` must have at least one `## Part N: Title` heading. Make sure the format is `## Part 1: Title` (with the number and colon).
@@ -399,3 +407,5 @@ Your module directory name must be kebab-case and match the module ID in `module
 
 ### Preview looks wrong
 The preview reads `module.json` on each page load. Make sure you've run `npm run generate` after editing `content.md`, then reload the browser.
+
+The preview mirrors LiftOff's module page and part pages, including the fence components above. If something looks off, check the **"to check"** panel at the top of the module overview: it lists untagged or mis-tagged fences (the same rules as LiftOff's content lint), blockquotes that will render as prompts, raw HTML that LiftOff drops, and missing images. **Show validator hints** in the top bar shows each step's `**Validation:**` text under its Validate button.

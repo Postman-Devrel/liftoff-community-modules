@@ -1,0 +1,50 @@
+name: PR Feedback
+
+# Turns the report from "Validate Module Submission" into one friendly comment
+# on the PR (updated on every push) and sets needs-changes / ready-for-review
+# labels. workflow_run runs this file from the default branch with a write
+# token, and never checks out or executes PR code: it only reads the report
+# artifact, which scripts/ci/pr-feedback.js treats as untrusted data.
+
+on:
+  workflow_run:
+    workflows: ["Validate Module Submission"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  comment:
+    name: Comment on the PR
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Download report
+        uses: actions/download-artifact@v4
+        with:
+          name: module-feedback
+          path: feedback
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Post feedback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPORT_DIR: feedback
+          LIFTOFF_TOKEN: ${{ secrets.LIFTOFF_READ_TOKEN }}
+        run: node scripts/ci/pr-feedback.js
