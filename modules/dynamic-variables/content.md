@@ -1,6 +1,9 @@
 # Dynamic Variables: Generate and Reuse Test Data
 
-Stop hardcoding `"email": "test@example.com"` and fighting `409 Conflict` errors. In this module you'll use Postman's built-in **dynamic variables** — like `{{$guid}}`, `{{$randomEmail}}`, and `{{$isoTimestamp}}` — to generate fresh, realistic test data on every request, then capture those values, reuse them across a **create → read → update** workflow, and trigger follow-up requests automatically with `pm.execution.runRequest()`.
+**AUTHOR:** Hemanth (@Redeye04)
+**OUTCOME:** A collection that creates, reads and updates a user with fresh dynamic test data on every run.
+
+Use Postman's built-in dynamic variables like {{$randomEmail}} and {{$guid}} to generate fresh test data on every request, then capture and reuse those values across a create → read → update workflow.
 
 ### What you'll need
 
