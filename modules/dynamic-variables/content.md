@@ -1,7 +1,7 @@
-# Dynamic Variables: Generate and Reuse Test Data
-
 **AUTHOR:** Hemanth (@Redeye04)
 **OUTCOME:** A collection that creates, reads and updates a user with fresh dynamic test data on every run.
+
+# Dynamic Variables: Generate and Reuse Test Data
 
 Use Postman's built-in dynamic variables like {{$randomEmail}} and {{$guid}} to generate fresh test data on every request, then capture and reuse those values across a create → read → update workflow.
 
@@ -73,7 +73,7 @@ Now try them in the URL and a header:
 5. Click **Send** again. Every value changes.
 6. Click **Save**.
 
-> **Tip:** Type `{{$` in the URL bar, a body, or a header to see autocomplete suggestions for every dynamic variable.
+**Tip:** Type `{{$` in the URL bar, a body, or a header to see autocomplete suggestions for every dynamic variable.
 
 **Validation:** A GET request named "Echo Dynamic Values" exists in the "User Lifecycle" collection. Its URL contains `{{$guid}}` and it has a header whose value contains a `{{$...}}` dynamic variable.
 
@@ -108,7 +108,7 @@ Hardcoded payloads break as soon as you send them twice — a real API would rej
 5. Click **Send**. Expect `200 OK`. The `json` field in the response shows the values Postman generated.
 6. Send it a few more times and watch every field change. Then click **Save**.
 
-> **Notice:** `age` is not wrapped in quotes because `{{$randomInt}}` produces a number. Postman may underline it as invalid JSON in the editor — that's fine; it's valid once the value is filled in.
+**Note:** `age` is not wrapped in quotes because `{{$randomInt}}` produces a number. Postman may underline it as invalid JSON in the editor — that's fine; it's valid once the value is filled in.
 
 **Validation:** A POST request named "Create User" exists in the "User Lifecycle" collection with a raw JSON body that uses at least four different `{{$...}}` dynamic variables, including `{{$guid}}`, `{{$randomEmail}}`, and `{{$isoTimestamp}}`.
 
@@ -198,7 +198,7 @@ Now the value generated in **Create User** flows into a different request. This 
 
 4. Click **Send**. The test should pass, showing the same ID and email that **Create User** generated. Click **Save**.
 
-> **Troubleshooting:** If the test fails with `expected undefined`, send **Create User** first — `createdUserId` is only set after it runs.
+**Tip:** If the test fails with `expected undefined`, send **Create User** first — `createdUserId` is only set after it runs.
 
 **Validation:** A GET request named "Get User" exists in the "User Lifecycle" collection. Its URL contains `{{createdUserId}}` and it has a post-response script with at least one `pm.test` call.
 
@@ -295,9 +295,9 @@ Now you'll make **Create User** run **Send Welcome Email** on its own. `pm.execu
 3. Click **Send** on **Create User** once. Open **Test Results**. All three tests should pass, including **Welcome email was sent to the new user**.
 4. Open the **Console** (bottom left) to see both requests: the `POST` to `/post` for **Create User**, followed by the triggered **Send Welcome Email**. Click **Save**.
 
-> **Tip:** Instead of pasting the ID, you can type the request name inside the quotes and pick it from the autocomplete dropdown. To override variables for just that run, pass a second argument: `pm.execution.runRequest(id, { variables: { userEmail: "someone@example.com" } })`.
+**Tip:** Instead of pasting the ID, you can type the request name inside the quotes and pick it from the autocomplete dropdown. To override variables for just that run, pass a second argument: `pm.execution.runRequest(id, { variables: { userEmail: "someone@example.com" } })`.
 
-> **Good to know:** `pm.execution.runRequest()` works in the Postman app and Collection Runner, but not in Newman or the Postman VS Code extension. Each script can call it up to 10 times. Request IDs change when you export and re-import a collection, so update them afterwards.
+**Note:** `pm.execution.runRequest()` works in the Postman app and Collection Runner, but not in Newman or the Postman VS Code extension. Each script can call it up to 10 times. Request IDs change when you export and re-import a collection, so update them afterwards.
 
 **Validation:** The "Create User" request has a post-response script that calls `pm.execution.runRequest` and contains a `pm.test` that checks the triggered request's response.
 
@@ -312,7 +312,7 @@ Now it all comes together. Because every run generates new data, you can repeat 
 5. Confirm every test passes in all three iterations, including **Welcome email was sent to the new user**.
 6. Expand **Create User** in two different iterations and compare the request bodies. Each iteration used a different ID, name, and email, and each welcome email went to that iteration's user.
 
-> **Troubleshooting:** If **Get User** or **Update User** fails in the first iteration, check that **Create User** comes before them in the run order. They depend on the variables it sets.
+**Tip:** If **Get User** or **Update User** fails in the first iteration, check that **Create User** comes before them in the run order. They depend on the variables it sets.
 
 **Validation:** [MANUAL] Learner confirms the collection ran for 3 iterations with all tests passing, including the triggered welcome email test, and different generated data in each iteration.
 
