@@ -54,6 +54,12 @@ function readModuleData() {
   return { moduleJson, contentMd };
 }
 
+/** content.md numbers steps across the whole module; the step id keeps that number. */
+function globalStepNumber(step) {
+  const m = String(step.id).match(/step-(\d+)-/);
+  return m ? parseInt(m[1], 10) : step.stepNumber;
+}
+
 function extractValidationHints(contentMd) {
   const hints = {};
   const lines = contentMd.split("\n");
@@ -492,6 +498,12 @@ function buildHtml() {
   .header-logo { font-weight: 700; font-size: 18px; color: var(--accent); letter-spacing: -0.5px; }
   .header-sep { color: var(--border); font-size: 20px; }
   .header-title { font-size: 14px; color: var(--text-dim); }
+  .hero-byline { margin-top: 12px; font-size: 14px; color: var(--text-dim); }
+  .hero-byline a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .hero-byline a span { opacity: .7; }
+  .hero-byline img { border-radius: 50%; }
+  .hero-byline.missing { color: #F59E0B; }
+  .hero-outcome { margin-top: 8px; font-size: 14px; }
 
   /* API key bar */
   .api-key-bar {
@@ -747,6 +759,10 @@ function buildHtml() {
       ${mod.private ? '<span class="private-badge">Private</span>' : ""}
     </h1>
     <div class="hero-desc">${renderMarkdownInline(mod.description)}</div>
+    ${(mod.contributors || []).length ? `<div class="hero-byline">Community module by ${mod.contributors
+      .map((c) => `<a href="${escHtml(c.url || "https://github.com/" + c.github)}" target="_blank" rel="noopener"><img src="https://github.com/${escHtml(c.github)}.png?size=48" alt="" width="20" height="20">${escHtml(c.name)} <span>@${escHtml(c.github)}</span></a>`)
+      .join(", ")}</div>` : `<div class="hero-byline missing">⚠ No author yet. Add **AUTHOR:** Your Name (@handle) to the top of content.md and re-run generate.</div>`}
+    ${mod.outcome ? `<div class="hero-outcome"><strong>You'll build:</strong> ${escHtml(mod.outcome)}</div>` : ""}
     <div class="hero-stats">
       <div class="stat"><span class="stat-value">${mod.lessons.length}</span><span class="stat-label">Lessons</span></div>
       <div class="stat"><span class="stat-value">${totalSteps}</span><span class="stat-label">Steps</span></div>
@@ -772,7 +788,7 @@ function buildHtml() {
     ${lesson.description ? `<div class="lesson-desc">${renderMarkdownInline(lesson.description)}</div>` : ""}
     <div class="lesson-body" id="lesson-body-${li}">
       ${lesson.steps.map((step, si) => `
-      <div class="step" id="step-${li}-${si}" data-step-number="${step.stepNumber}" data-validator-id="${escHtml(step.validatorId)}" data-points="${step.points}" data-manual="${step.manual || false}">
+      <div class="step" id="step-${li}-${si}" data-step-number="${globalStepNumber(step)}" data-validator-id="${escHtml(step.validatorId)}" data-points="${step.points}" data-manual="${step.manual || false}">
         <div class="step-header" onclick="toggleStep(${li}, ${si})">
           <span class="step-number" id="step-num-${li}-${si}">${step.stepNumber}</span>
           <div class="step-title-row">
@@ -1044,7 +1060,7 @@ const server = http.createServer(async (req, res) => {
       let step = null;
       for (const lesson of moduleJson.lessons) {
         for (const s of lesson.steps) {
-          if (s.stepNumber === stepNumber) { step = s; break; }
+          if (globalStepNumber(s) === stepNumber) { step = s; break; }
         }
         if (step) break;
       }

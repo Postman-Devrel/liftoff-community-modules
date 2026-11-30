@@ -1,0 +1,96 @@
+name: Hand Off Merged Module
+
+# When a module PR is merged: thank the author, and ask LiftOff to stage the
+# module (LiftOff's community-stage workflow copies it in and opens a PR).
+#
+# pull_request_target runs this file from the default branch and never checks
+# out PR code. Values from the PR (paths, login) are validated before use and
+# only ever passed through env vars.
+#
+# Secrets: COMMUNITY_APP_ID, COMMUNITY_APP_PRIVATE_KEY — a GitHub App installed on
+# Postman-Devrel/liftoff with Contents: write (repository_dispatch).
+
+on:
+  pull_request_target:
+    types: [closed]
+    paths:
+      - "modules/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  hand-off:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Work out the module
+        id: module
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          IDS=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" \
+            --jq '.[] | select(.status != "removed") | .filename | split("/")
+                  | select(length > 2 and .[0] == "modules") | .[1]' | sort -u)
+          COUNT=$(printf '%s\n' "$IDS" | grep -c . || true)
+          if [ "$COUNT" -ne 1 ]; then
+            echo "::warning::Expected exactly one module in this PR, found $COUNT. Stage it by hand."
+            echo "id=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s' "$IDS" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$'; then
+            echo "::error::Module id '$IDS' isn't kebab-case."
+            exit 1
+          fi
+          echo "id=$IDS" >> "$GITHUB_OUTPUT"
+
+      - name: Get a LiftOff token
+        if: steps.module.outputs.id != ''
+        id: app
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.COMMUNITY_APP_ID }}
+          private-key: ${{ secrets.COMMUNITY_APP_PRIVATE_KEY }}
+          owner: Postman-Devrel
+          repositories: liftoff
+
+      - name: Ask LiftOff to stage it
+        if: steps.module.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          MODULE_ID: ${{ steps.module.outputs.id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          jq -n --arg id "$MODULE_ID" --argjson pr "$PR_NUMBER" --arg sha "$MERGE_SHA" --arg author "$AUTHOR" \
+            '{event_type: "community-module-merged", client_payload: {id: $id, pr: $pr, sha: $sha, author: $author}}' \
+            | gh api repos/Postman-Devrel/liftoff/dispatches --input -
+
+      - name: Say thank you
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          MODULE_ID: ${{ steps.module.outputs.id }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/body.md" <<MD
+          ## 🎉 Merged! Thank you, @${AUTHOR}
+
+          Your module is on its way into LiftOff. Here's what happens now:
+
+          1. **Staging** (automatic, starting now): it's copied into LiftOff's staging area, where the team runs it end to end, finishes any validators and designs your module's badge.
+          2. **Live**: it's published with your **"Community module by"** byline, and you get your own **contributor share card** to post on LinkedIn, X or Bluesky.
+
+          We'll comment here at each step. Nothing more is needed from you, unless we ask a question on this PR. 🚀
+          MD
+          gh api "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$RUNNER_TEMP/body.md" > /dev/null

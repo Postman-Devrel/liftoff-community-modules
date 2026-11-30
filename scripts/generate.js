@@ -9,6 +9,11 @@
  *
  * The content.md must follow this format:
  *
+ *   **AUTHOR:** Your Name (@your-github-handle)
+ *   **OUTCOME:** One sentence: what the learner has built by the end.
+ *   **REQUIRES:** Solo         (optional, a Postman plan: Free, Solo, Team, Enterprise)
+ *   **PRIVATE**                (optional)
+ *
  *   # Module Title
  *   Description paragraph(s)...
  *
@@ -52,22 +57,64 @@ function toKebab(str) {
     .replace(/^-|-$/g, "");
 }
 
-function parseContentMd(text) {
+const PLANS = ["free", "solo", "team", "enterprise"];
+
+/**
+ * Reads the **KEY:** value marker lines that sit above the # Title.
+ * Returns the markers and the text with those lines removed.
+ */
+function parseMarkers(text) {
   const lines = text.split("\n");
+  const firstHeading = lines.findIndex((l) => l.startsWith("# "));
+  const headerEnd = firstHeading === -1 ? Math.min(lines.length, 10) : firstHeading;
+  const markers = { authors: [], outcome: null, plan: null, isPrivate: false, ignored: [] };
+  const kept = [];
 
-  const firstFiveLines = lines.slice(0, 5).join("\n");
-  const isPrivate = firstFiveLines.includes("**PRIVATE**");
+  lines.forEach((line, idx) => {
+    // **PRIVATE** may sit just under the title too, as in LiftOff's own guide.
+    if (idx < Math.max(headerEnd, 5) && line.trim() === "**PRIVATE**") {
+      markers.isPrivate = true;
+      return;
+    }
+    const m = idx < headerEnd && line.match(/^\*\*([A-Z]+):\*\*\s*(.*)$/);
+    if (m && !["AUTHOR", "OUTCOME", "REQUIRES"].includes(m[1])) {
+      // e.g. MINUTES: the LiftOff team sets the time estimate after trying the module.
+      markers.ignored.push(m[1]);
+      return;
+    }
+    if (!m) {
+      kept.push(line);
+      return;
+    }
+    const value = m[2].trim();
+    if (m[1] === "AUTHOR") {
+      // "Jane Doe (@janedoe)", "Jane Doe (@janedoe) https://jane.dev", or "@janedoe"
+      const a = value.match(/^(.*?)\s*\(?@([A-Za-z0-9-]+)\)?\s*(https:\/\/\S+)?$/);
+      if (!a) throw new Error(`Couldn't read the AUTHOR line "${value}". Write it as: **AUTHOR:** Your Name (@your-github-handle)`);
+      const author = { name: a[1].trim() || a[2], github: a[2] };
+      if (a[3]) author.url = a[3];
+      markers.authors.push(author);
+    } else if (m[1] === "OUTCOME") {
+      markers.outcome = value;
+    } else if (m[1] === "REQUIRES") {
+      const plan = value.toLowerCase();
+      if (!PLANS.includes(plan)) throw new Error(`REQUIRES must be one of Free, Solo, Team, Enterprise, got "${value}"`);
+      markers.plan = plan;
+    }
+  });
 
-  // Strip the PRIVATE marker before parsing
-  const cleaned = isPrivate
-    ? lines.map((l) => (l.includes("**PRIVATE**") ? "" : l)).join("\n")
-    : text;
+  return { markers, text: kept.join("\n") };
+}
+
+function parseContentMd(text) {
+  const { markers, text: cleaned } = parseMarkers(text);
 
   const result = {
     title: "",
     description: "",
     gettingStarted: null,
-    isPrivate,
+    isPrivate: markers.isPrivate,
+    markers,
     lessons: [],
   };
 
@@ -262,6 +309,10 @@ function buildModuleJson(moduleId, parsed, options = {}) {
     description: parsed.description,
   };
 
+  const m = parsed.markers;
+  if (m.outcome) module.outcome = m.outcome;
+  // No estimatedMinutes: the LiftOff team times the module during staging.
+
   if (parsed.gettingStarted) {
     module.gettingStarted = parsed.gettingStarted;
     module.gettingStartedTitle = "Before you start";
@@ -273,6 +324,8 @@ function buildModuleJson(moduleId, parsed, options = {}) {
   if (parsed.isPrivate || options.isPrivate) {
     module.private = true;
   }
+  if (m.plan) module.requiredPlan = m.plan;
+  if (m.authors.length) module.contributors = m.authors;
 
   module.lessons = parsed.lessons.map((lesson) => {
     const lessonObj = {
@@ -286,10 +339,13 @@ function buildModuleJson(moduleId, parsed, options = {}) {
       lessonObj.description = lesson.description;
     }
 
-    lessonObj.steps = lesson.steps.map((step) => {
+    lessonObj.steps = lesson.steps.map((step, idx) => {
       const stepObj = {
-        id: step.id,
-        stepNumber: step.stepNumber,
+        // Step ids are looked up across every LiftOff module, so they carry the
+        // module id and the step's number across the whole module.
+        id: `${moduleId}-${step.id}`,
+        // LiftOff numbers steps from 1 inside each lesson.
+        stepNumber: idx + 1,
         title: step.title,
         description: step.description,
         points: step.points,
@@ -318,7 +374,7 @@ function generateValidatorStub(validatorId, step, moduleId) {
  * Manual validation — learner self-reports completion.
  */
 export const ${toCamelCase(validatorId)}: ValidatorFn = async (_apiKey, _context) => {
-  return { success: true, message: "Self-verified by learner." };
+  return { success: true, message: "Self-verified by learner.", pointsAwarded: ${step.points} };
 };
 `;
   }
@@ -335,9 +391,13 @@ export const ${toCamelCase(validatorId)}: ValidatorFn = async (apiKey, context) 
   // const workspaces = await listWorkspaces(apiKey);
   // const found = workspaces.find(ws => ws.name.includes("..."));
 
+  // On success, return the step's points and save anything later steps need:
+  // return { success: true, message: "Found it!", pointsAwarded: ${step.points}, context: { myWorkspaceId: ws.id } };
+
   return {
     success: false,
     message: "Validator not yet implemented — replace this stub with real logic.",
+    pointsAwarded: 0,
   };
 };
 `;
@@ -348,24 +408,8 @@ function toCamelCase(str) {
 }
 
 function generateTypesFile() {
-  return `export interface ValidationContext {
-  userId?: string;
-  workspaceId?: string;
-  environmentId?: string;
-  [key: string]: unknown;
-}
-
-export interface ValidationResult {
-  success: boolean;
-  message: string;
-  context?: Partial<ValidationContext>;
-}
-
-export type ValidatorFn = (
-  apiKey: string,
-  context: ValidationContext
-) => Promise<ValidationResult>;
-`;
+  // Kept in sync with LiftOff by the community-kit sync PR.
+  return fs.readFileSync(path.resolve(__dirname, "..", "kit", "validator-types.ts"), "utf-8");
 }
 
 // --- Main ---
@@ -406,11 +450,33 @@ const jsonPath = path.join(fullPath, "module.json");
 if (fs.existsSync(jsonPath)) {
   const existing = fs.readFileSync(jsonPath, "utf-8");
   const existingData = JSON.parse(existing);
-  // Preserve color and icon from existing module.json
+  // Keep hand-tuned fields that content.md doesn't describe.
   moduleJson.color = existingData.color || moduleJson.color;
   moduleJson.icon = existingData.icon || moduleJson.icon;
+  if (existingData.buildsOn) moduleJson.buildsOn = existingData.buildsOn;
+  if (existingData.requiresPostman === false) {
+    moduleJson.requiresPostman = false;
+    if (existingData.externalAccount) moduleJson.externalAccount = existingData.externalAccount;
+  }
+  // Points, inputs and widgets are set per step in module.json; keep them by step id.
+  const oldSteps = new Map(
+    (existingData.lessons || []).flatMap((l) => l.steps || []).map((st) => [st.id, st])
+  );
+  for (const lesson of moduleJson.lessons) {
+    for (const st of lesson.steps) {
+      const old = oldSteps.get(st.id);
+      if (!old) continue;
+      st.points = old.points ?? st.points;
+      for (const key of ["inputField", "inputFields", "widget"]) {
+        if (old[key]) st[key] = old[key];
+      }
+    }
+  }
+  if (!moduleJson.contributors && existingData.contributors) {
+    moduleJson.contributors = existingData.contributors;
+  }
   console.log(
-    "  ℹ  Existing module.json found — preserving color and icon, regenerating structure."
+    "  ℹ  Existing module.json found — keeping color, icon, points, inputs and widgets; regenerating structure."
   );
 }
 
@@ -424,12 +490,10 @@ if (!fs.existsSync(validatorsDir)) {
   fs.mkdirSync(validatorsDir, { recursive: true });
 }
 
-// Write shared types file if it doesn't exist
+// Shared types always match the current kit, so refresh them every run.
 const typesPath = path.join(validatorsDir, "types.ts");
-if (!fs.existsSync(typesPath)) {
-  fs.writeFileSync(typesPath, generateTypesFile());
-  console.log(`  ✓  validators/types.ts written`);
-}
+fs.writeFileSync(typesPath, generateTypesFile());
+console.log(`  ✓  validators/types.ts refreshed`);
 
 let created = 0;
 let skipped = 0;
@@ -477,10 +541,17 @@ Summary:
   Color:      ${moduleJson.color}
   Icon:       ${moduleJson.icon}
   Private:    ${moduleJson.private ? "yes" : "no"}
+  Author(s):  ${(moduleJson.contributors || []).map((c) => `${c.name} (@${c.github})`).join(", ") || "⚠ none — add **AUTHOR:** Your Name (@handle) at the top of content.md"}
 
 Next steps:
-  1. Review module.json and tweak color/icon/descriptions if needed
-  2. Edit the validator stubs in validators/ to add real logic
-  3. Run 'npm test' to validate your module
-  4. Run 'npm run preview ${moduleDir}' to preview in the browser
+  1. Preview it:            npm run preview ${moduleDir}
+  2. Check it:              npm test
+  3. (Optional) Fill in the validator stubs in validators/ — the LiftOff team can do this for you
+  4. Open a pull request — a bot will review it and tell you exactly what (if anything) to change
 `);
+if (parsed.markers.ignored.length) {
+  console.log(`  ℹ  Ignored ${parsed.markers.ignored.map((k) => `**${k}:**`).join(", ")}: only AUTHOR, OUTCOME and REQUIRES are read. (Timing is set by the LiftOff team.)\n`);
+}
+if (!moduleJson.contributors) {
+  console.log("  ⚠  No **AUTHOR:** line found. Add one at the top of content.md so you get credit in LiftOff.\n");
+}

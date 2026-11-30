@@ -1,0 +1,20 @@
+{
+  "id": "broken-module",
+  "title": "Broken Module",
+  "description": "This fixture breaks on purpose so the validator's messages can be tested end to end.",
+  "color": "#FF6C37",
+  "icon": "🧪",
+  "authr": "typo",
+  "lessons": [
+    {
+      "id": "lesson-1-everything-wrong",
+      "slug": "everything-wrong",
+      "title": "Everything Wrong",
+      "partNumber": 1,
+      "steps": [
+        { "id": "step-1-no-validation-line", "stepNumber": 1, "title": "No Validation Line", "description": "1. Do a thing straight away.", "points": 10, "validatorId": "validate-broken-module-no-validation-line" },
+        { "id": "broken-module-step-2-fine-step", "stepNumber": 2, "title": "Fine Step", "description": "A sentence on why this matters.", "points": 10, "validatorId": "validate-broken-module-fine-step", "manual": true }
+      ]
+    }
+  ]
+}

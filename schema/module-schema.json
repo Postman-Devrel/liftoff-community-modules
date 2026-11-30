@@ -1,71 +1,187 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "LiftOff Module",
-  "description": "Schema for a LiftOff community learning module",
+  "$id": "https://github.com/Postman-Devrel/liftoff-community-modules/schema/module-schema.json",
+  "title": "LiftOff Community Module",
+  "description": "A LiftOff learning module (module.json). Mirrors src/types/module.ts; tests/unit/module-schema.test.ts fails if the two drift apart.",
   "type": "object",
-  "required": ["id", "title", "description", "color", "icon", "lessons"],
+  "required": [
+    "id",
+    "title",
+    "description",
+    "color",
+    "icon",
+    "lessons",
+    "contributors"
+  ],
   "additionalProperties": false,
   "properties": {
     "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-      "description": "Unique kebab-case identifier for the module"
+      "$ref": "#/definitions/kebabId",
+      "description": "Unique kebab-case id. Must match the folder name."
     },
     "title": {
       "type": "string",
       "minLength": 3,
-      "maxLength": 80,
-      "description": "Human-readable title shown in the UI"
+      "maxLength": 100
     },
     "description": {
       "type": "string",
       "minLength": 20,
-      "description": "Markdown-formatted description of the module"
+      "maxLength": 300,
+      "description": "Plain 1–2 sentence summary of what the learner does."
+    },
+    "outcome": {
+      "type": "string",
+      "minLength": 10,
+      "description": "One sentence: what the learner has built by the end."
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 600
+    },
+    "buildsOn": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/kebabId"
+      },
+      "uniqueItems": true
     },
     "gettingStarted": {
-      "type": "string",
-      "description": "Markdown content shown in the Getting Started panel"
+      "type": "string"
     },
     "gettingStartedTitle": {
-      "type": "string",
-      "description": "Title for the Getting Started panel"
+      "type": "string"
     },
     "color": {
       "type": "string",
-      "pattern": "^#[0-9A-Fa-f]{6}$",
-      "description": "Hex color code for the module card"
+      "pattern": "^#[0-9A-Fa-f]{6}$"
     },
     "icon": {
       "type": "string",
-      "description": "Emoji icon for the module"
-    },
-    "private": {
-      "type": "boolean",
-      "default": false,
-      "description": "If true, module is hidden from public listing"
+      "minLength": 1
     },
     "lessons": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/definitions/Lesson" },
-      "description": "Ordered list of lessons in the module"
+      "items": {
+        "$ref": "#/definitions/lesson"
+      }
+    },
+    "private": {
+      "type": "boolean"
+    },
+    "requiredPlan": {
+      "enum": [
+        "free",
+        "solo",
+        "team",
+        "enterprise"
+      ]
+    },
+    "requiresPostman": {
+      "type": "boolean"
+    },
+    "externalAccount": {
+      "type": "object",
+      "required": [
+        "label",
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "contributors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/contributor"
+      }
     }
   },
   "definitions": {
-    "Lesson": {
+    "kebabId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "contributor": {
       "type": "object",
-      "required": ["id", "slug", "title", "partNumber", "steps"],
+      "required": [
+        "name",
+        "github"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "github": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$",
+          "description": "GitHub handle without the @."
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "communitySource": {
+      "type": "object",
+      "required": [
+        "sourceRepo",
+        "sourcePr",
+        "sourceSha"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sourceRepo": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+        },
+        "sourcePr": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sourceSha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "stagedAt": {
+          "type": "string"
+        },
+        "promotedAt": {
+          "type": "string"
+        }
+      }
+    },
+    "lesson": {
+      "type": "object",
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "partNumber",
+        "steps"
+      ],
       "additionalProperties": false,
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^lesson-[0-9]+-",
-          "description": "Unique lesson ID, e.g. lesson-1-my-lesson"
+          "$ref": "#/definitions/kebabId"
         },
         "slug": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-          "description": "URL-safe slug for the lesson"
+          "$ref": "#/definitions/kebabId"
         },
         "title": {
           "type": "string",
@@ -81,19 +197,122 @@
         "steps": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/definitions/Step" }
+          "items": {
+            "$ref": "#/definitions/step"
+          }
         }
       }
     },
-    "Step": {
+    "inputField": {
       "type": "object",
-      "required": ["id", "stepNumber", "title", "description", "points", "validatorId"],
+      "required": [
+        "key",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "alwaysAsk": {
+          "type": "boolean"
+        }
+      }
+    },
+    "widget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "breakpointVu",
+            "maxVu",
+            "defaultVu",
+            "defaultDurationSec"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "load-sim"
+            },
+            "breakpointVu": {
+              "type": "number"
+            },
+            "maxVu": {
+              "type": "number"
+            },
+            "defaultVu": {
+              "type": "number"
+            },
+            "defaultDurationSec": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "cli-preview"
+            },
+            "defaultMetric": {
+              "enum": [
+                "avg",
+                "p90",
+                "p95",
+                "p99",
+                "error_rate",
+                "rps"
+              ]
+            },
+            "defaultComparator": {
+              "enum": [
+                "less_than",
+                "less_than_eq",
+                "greater_than",
+                "greater_than_eq"
+              ]
+            },
+            "defaultThreshold": {
+              "type": "number"
+            },
+            "defaultVuCount": {
+              "type": "number"
+            },
+            "defaultDurationMin": {
+              "type": "number"
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "id",
+        "stepNumber",
+        "title",
+        "description",
+        "points",
+        "validatorId"
+      ],
       "additionalProperties": false,
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^step-[0-9]+-",
-          "description": "Unique step ID, e.g. step-1-do-something"
+          "$ref": "#/definitions/kebabId",
+          "description": "Globally unique across every module. Prefer <module-id>-step-N-<slug>."
         },
         "stepNumber": {
           "type": "integer",
@@ -114,35 +333,31 @@
         },
         "validatorId": {
           "type": "string",
-          "pattern": "^validate-[a-z0-9-]+$",
-          "description": "ID that maps to a validator function"
+          "pattern": "^validate-[a-z0-9]+(-[a-z0-9]+)*$"
         },
         "manual": {
-          "type": "boolean",
-          "default": false,
-          "description": "If true, step is validated by self-report rather than API check"
+          "type": "boolean"
+        },
+        "workshopSetup": {
+          "enum": [
+            "fabric"
+          ]
         },
         "inputField": {
-          "$ref": "#/definitions/InputField"
-        }
-      }
-    },
-    "InputField": {
-      "type": "object",
-      "required": ["key", "label"],
-      "additionalProperties": false,
-      "properties": {
-        "key": {
-          "type": "string",
-          "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+          "$ref": "#/definitions/inputField"
         },
-        "label": {
-          "type": "string"
+        "inputFields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/inputField"
+          }
         },
-        "placeholder": {
-          "type": "string"
+        "widget": {
+          "$ref": "#/definitions/widget"
         }
       }
     }
-  }
+  },
+  "$comment": "Generated by liftoff/scripts/community/export-kit.ts. Do not edit here: change LiftOff and let the sync PR update it."
 }

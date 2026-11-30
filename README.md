@@ -1,146 +1,77 @@
 # LiftOff Community Modules
 
-Build a learning module for [LiftOff](https://github.com/Postman-DevRel/liftoff) — Postman's hands-on learning platform. You write a single markdown file, the tooling generates everything else, and you preview it in the browser before submitting.
+Build a hands-on learning module for [LiftOff](https://quickstarts.postman.com/liftoff/), Postman's learn-by-doing platform, and get credited on every learner's screen.
 
-## How it works
+You write **one markdown file**. The tooling builds everything else, previews it the way learners will see it, and checks it the way reviewers will. When you open a pull request, a bot tells you exactly what (if anything) to change.
 
-1. You write a `content.md` in a structured format — the generator turns it into `module.json` and validator stubs
-2. You preview your module in the browser to make sure it looks right
-3. You open a pull request — CI validates everything automatically
-4. The LiftOff team reviews your content, works with you on any feedback, and merges
-5. Once merged, the module is promoted into the main [LiftOff app](https://github.com/Postman-DevRel/liftoff) where the validators are wired up and the module goes live
-
-## Quick start
-
-### 1. Fork and clone this repo
+## Five-minute start
 
 ```bash
-git clone https://github.com/<your-username>/liftoff-community-modules.git
+# 1. Fork this repo on GitHub, then:
+git clone https://github.com/<you>/liftoff-community-modules.git
 cd liftoff-community-modules
 npm install
-```
 
-### 2. Copy the template
+# 2. Start a module. It asks for a title and your name/GitHub handle (for credit)
+npm run new
 
-```bash
-cp -r module-template modules/my-module-name
-```
+# 3. Write modules/<your-id>/content.md, then rebuild and look at it
+npm run generate modules/<your-id>
+npm run preview modules/<your-id>     # http://localhost:3333
 
-Replace `my-module-name` with a unique kebab-case ID for your module (e.g. `graphql-basics`, `api-security-101`).
-
-### 3. Write your content.md
-
-This is the **only file you need to author**. The structured format uses markdown headings to define lessons and steps:
-
-```markdown
-# My Module Title
-
-Description of what learners will build and learn.
-
-## Part 1: Get Set Up
-
-Optional lesson description.
-
-### Step 1: Create a Workspace
-
-Step instructions with full markdown — numbered lists,
-code blocks, tables, links, etc.
-
-**Validation:** What the validator should check.
-
-### Step 2: Manual Step
-
-Instructions for a step that can't be auto-validated.
-
-**Validation:** [MANUAL] Learner self-reports completion.
-
-## Part 2: Build Something
-
-### Step 3: Build the Thing
-
-More instructions...
-
-**Validation:** What to check.
-```
-
-Key rules:
-- **`# Title`** — H1 becomes the module title
-- **First paragraph** after H1 becomes the description
-- **`## Part N: Title`** — H2 becomes a lesson
-- **`### Step N: Title`** — H3 becomes a step
-- **`**Validation:**`** — describes what the validator checks
-- **`[MANUAL]`** in a validation block marks the step as self-reported
-- **`**PRIVATE**`** in the first 5 lines makes the module private
-
-### 4. Generate module.json
-
-```bash
-npm run generate modules/my-module-name
-```
-
-This parses your `content.md` and generates:
-- `module.json` — the structured module definition
-- `validators/` — stub files for each step's validator
-
-### 5. Preview in the browser
-
-```bash
-npm run preview modules/my-module-name
-```
-
-Open `http://localhost:3333` to see your module rendered like it will appear in LiftOff. Edit your files and reload the browser to see changes.
-
-### 6. Validate and submit
-
-```bash
+# 4. Check it, then open a pull request
 npm test
 ```
 
-This runs the same checks that CI will run on your PR. Once it passes, push your branch and open a pull request against `main`.
+**Using an AI coding agent?** Great. Point it at [AGENTS.md](AGENTS.md) first. It keeps the agent inside your module folder, credits you (not the AI), and works until `npm test` is clean.
 
-## What happens after you submit
+That's it. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full journey, what reviewers look for, and how to fix anything `npm test` reports.
 
-CI automatically validates your `module.json` against the schema, checks that `content.md` exists, verifies every validator has a matching stub file, and checks for ID collisions with existing LiftOff modules.
+## What happens after you open a PR
 
-The LiftOff team reviews your PR for content quality, step-by-step accuracy, validator feasibility, and alignment with existing modules. Once merged, the team promotes your module into the main LiftOff app, wires up the validators, adds regression tests, and ships it.
-
-## Writing good steps
-
-- **Start with context.** Every step should begin with 1–2 sentences explaining *what* this step accomplishes and *why* — don't jump straight into "1. Click..."
-- **Be specific.** Don't say "create a collection" — say exactly where to click, what to name it, and what the expected outcome is.
-- **One action per step.** Each step should validate one thing. Break complex tasks into multiple steps.
-- **Include expected outcomes.** Tell learners what they should see after completing a step.
-- **Use Markdown formatting.** Bold UI elements (`**Create Workspace**`), use numbered lists for sequential actions, and code blocks for commands.
-
-See the [Authoring Guide](docs/authoring-guide.md) for validation types, point values, input fields, badges, a full worked example, and more.
+| Stage | What you see |
+|-------|--------------|
+| **Automatic review** | Within a couple of minutes, a bot comment lists every check: ✅ passed, ⚠️ advice, ❌ needs fixing, each with the fix. It updates itself on every push. |
+| **Human review** | A LiftOff maintainer reads your content and suggests changes on the PR. |
+| **Merged** 🎉 | Your module heads into LiftOff's staging area. The bot comments to say so. |
+| **Staged** | The LiftOff team runs it end to end, finishes the validators, designs your module's badge and adds tests. You get a comment when that starts. |
+| **Live** 🚀 | It's published with a **"Community module by you"** byline, and you get a link to your own **contributor share card** for LinkedIn, X and Bluesky. |
 
 ## Commands
 
 | Command | What it does |
-|---------|-------------|
-| `npm run generate modules/<name>` | Generate `module.json` and validator stubs from `content.md` |
-| `npm run preview modules/<name>` | Preview module at http://localhost:3333 |
-| `npm test` | Validate all modules (same checks as CI) |
+|---------|--------------|
+| `npm run new` | Start a module: checks your id is free, adds your credit line, creates the files |
+| `npm run generate modules/<id>` | Rebuild `module.json` and validator stubs from `content.md` (run after every edit) |
+| `npm run preview modules/<id>` | Preview at http://localhost:3333, with live checks against your Postman account |
+| `npm test` | Run every check the PR bot runs, with fixes |
 
-## Repo structure
+## Repo layout
 
 ```
-├── modules/                  # Community module submissions (one dir per module)
-│   └── your-module-name/
-│       ├── content.md        # Authored content (source of truth)
-│       ├── module.json       # Generated module definition
-│       ├── badge.png         # Badge image (optional)
-│       └── validators/       # Generated validator stubs
-├── module-template/          # Starter template — copy this
-├── docs/                     # Authoring guide and references
-├── schema/                   # JSON Schema for module.json
-├── scripts/                  # Generator, preview server, and CI validation
-└── .github/workflows/        # GitHub Actions CI
+AGENTS.md                 rules for AI agents (CLAUDE.md and Copilot point here)
+modules/<your-id>/        your module (the only folder your PR should touch)
+  content.md              the one file you write
+  module.json             generated from content.md
+  validators/             generated stubs (optional to fill in)
+  images/                 optional screenshots (the badge is made by the LiftOff team)
+module-template/          the starting point npm run new copies
+docs/                     authoring guide + LiftOff reference (synced from LiftOff)
+schema/, kit/             synced from LiftOff automatically; don't edit
+scripts/                  new, generate, preview, validate
 ```
 
-## Questions?
+## Community modules in LiftOff
 
-Open an issue in this repo or reach out in the [Postman Community Discord](https://discord.gg/postman).
+Modules from this repo that are live in LiftOff, and the people who built them:
+
+<!-- community-modules:start -->
+_Be the first!_
+<!-- community-modules:end -->
+
+## Help
+
+Stuck? [Open an "I'm stuck" issue](../../issues/new?template=stuck.yml), comment on your PR, or ask in the [Postman Community Discord](https://discord.gg/postman). No question is too small.
 
 ## License
 
