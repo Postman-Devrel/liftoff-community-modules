@@ -43,7 +43,7 @@ That's it. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full journey, what re
 |---------|--------------|
 | `npm run new` | Start a module: checks your id is free, adds your credit line, creates the files |
 | `npm run generate modules/<id>` | Rebuild `module.json` and validator stubs from `content.md` (run after every edit) |
-| `npm run preview modules/<id>` | Preview at http://localhost:3333, with live checks against your Postman account |
+| `npm run preview modules/<id>` | Preview at http://localhost:3333 that looks like LiftOff (overview, part pages, [styled code fences](docs/authoring-guide.md#tag-your-code-fences)), lists anything to fix, and runs live checks against your Postman account |
 | `npm test` | Run every check the PR bot runs, with fixes |
 
 ## Repo layout
