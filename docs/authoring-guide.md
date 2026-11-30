@@ -146,10 +146,30 @@ Each step should validate one thing. If a step requires the learner to do three 
 
 - **Bold** UI elements: `**Create Workspace**`, `**Send**`
 - Numbered lists for sequential actions
-- Fenced code blocks for JSON payloads, URLs, and scripts
+- Fenced code blocks for JSON payloads, URLs, and scripts (tag them, see below)
 - Tables for reference data
-- Blockquotes for AI/Agent Mode prompts
+- Blockquotes **only** for AI/Agent Mode prompts. LiftOff renders every `>` blockquote as a purple box with a **Copy prompt** button
+- Callouts: start a paragraph with `**Tip:**`, `**Note:**`, `**Important:**` or `**Heads up:**` (no `>`) to get a coloured callout box
 - Links to external docs: `[Postman Docs](https://learning.postman.com/...)`
+
+### Tag your code fences
+
+LiftOff renders fenced blocks as purpose-built components, chosen by the fence tag. An untagged or wrongly tagged fence falls back to a plain code block, so tag every fence:
+
+| Content | Fence tag | Renders as |
+| --- | --- | --- |
+| Postman script (pre-request, post-response) | `javascript` | Editor window (`script.js`), line numbers, syntax colours |
+| Request or response body | `json` | Editor window (`body.json`). Use `json-editable` when the learner must change values |
+| A request URL | _no tag_ | Request bar with method pill and highlighted `{{variables}}`. **One URL per fence, one line.** Optional method: `GET {{baseUrl}}/items` |
+| Names the learner types (workspace names, etc.) | `text-editable` | Editable field. Use `[your name]` as the placeholder |
+| Shell commands with example output | `terminal` | Terminal window. Prefix commands with `$ `; other lines are output |
+| A prompt to paste into an AI agent | `prompt` | Agent prompt window. Optional `#! title:` line, and an example reply after `---` |
+| A file the learner saves | `file` | File window with download. First line `#! file: name.yaml` |
+| A data file (CSV/JSON) | `dataset` | Table preview with download. First line `#! file: data.csv` |
+| SQL | `sql` | Query editor. Optional example result after `---` |
+| Other terminal commands | `bash` | Code block with a copy button. Don't put a lone URL here |
+
+`npm run preview` renders all of these the way LiftOff does and lists any fence that dodges the styling. Directives and full examples are in the [LiftOff authoring reference](./liftoff-reference.md#lesson-code-fences--use-the-styled-components).
 
 ## Validation Types
 
@@ -387,3 +407,5 @@ Your module directory name must be kebab-case and match the module ID in `module
 
 ### Preview looks wrong
 The preview reads `module.json` on each page load. Make sure you've run `npm run generate` after editing `content.md`, then reload the browser.
+
+The preview mirrors LiftOff's module page and part pages, including the fence components above. If something looks off, check the **"to check"** panel at the top of the module overview: it lists untagged or mis-tagged fences (the same rules as LiftOff's content lint), blockquotes that will render as prompts, raw HTML that LiftOff drops, and missing images. **Show validator hints** in the top bar shows each step's `**Validation:**` text under its Validate button.

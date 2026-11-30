@@ -13,6 +13,7 @@ const http = require("http");
 const https = require("https");
 const fs = require("fs");
 const path = require("path");
+const { buildPage } = require("./preview/page");
 
 const PORT = process.env.PORT || 3333;
 const POSTMAN_API = "https://api.getpostman.com";
@@ -441,579 +442,30 @@ function jsonResponse(res, status, data) {
 
 function buildHtml() {
   const { moduleJson, contentMd } = readModuleData();
-  const mod = moduleJson;
   const hints = extractValidationHints(contentMd);
-
-  const totalSteps = mod.lessons.reduce((s, l) => s + l.steps.length, 0);
-  const totalPoints = mod.lessons.reduce(
-    (s, l) => s + l.steps.reduce((ss, st) => ss + st.points, 0), 0
-  );
-
-  const hintsJson = JSON.stringify(hints);
-  const moduleDataJson = JSON.stringify(mod);
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Preview: ${escHtml(mod.title)}</title>
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg: #0f1117;
-    --surface: #1a1d27;
-    --surface-2: #232635;
-    --border: #2e3247;
-    --text: #e4e6f0;
-    --text-dim: #8b8fa3;
-    --accent: ${mod.color || "#FF6C37"};
-    --success: #10B981;
-    --error: #ef4444;
-    --radius: 12px;
-  }
-
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.6;
-    min-height: 100vh;
-    padding-bottom: 60px;
-  }
-
-  .header {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 16px 24px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
-
-  .header-logo { font-weight: 700; font-size: 18px; color: var(--accent); letter-spacing: -0.5px; }
-  .header-sep { color: var(--border); font-size: 20px; }
-  .header-title { font-size: 14px; color: var(--text-dim); }
-  .hero-byline { margin-top: 12px; font-size: 14px; color: var(--text-dim); }
-  .hero-byline a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-  .hero-byline a span { opacity: .7; }
-  .hero-byline img { border-radius: 50%; }
-  .hero-byline.missing { color: #F59E0B; }
-  .hero-outcome { margin-top: 8px; font-size: 14px; }
-
-  /* API key bar */
-  .api-key-bar {
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    position: sticky;
-    top: 53px;
-    z-index: 9;
-  }
-
-  .api-key-bar label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-dim);
-    white-space: nowrap;
-  }
-
-  .api-key-bar input {
-    flex: 1;
-    max-width: 420px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 12px;
-    color: var(--text);
-    font-size: 13px;
-    font-family: "SF Mono", "Fira Code", monospace;
-  }
-
-  .api-key-bar input:focus { outline: none; border-color: var(--accent); }
-
-  .api-key-bar .connect-btn {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 20px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .api-key-bar .connect-btn:hover { opacity: 0.9; }
-  .api-key-bar .connect-btn:disabled { opacity: 0.5; cursor: default; }
-
-  .key-status {
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-  }
-
-  .key-status.connected { color: var(--success); }
-  .key-status.error { color: var(--error); }
-  .key-status.loading { color: var(--text-dim); }
-
-  /* Progress bar */
-  .progress-bar-container {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 24px 24px 0;
-  }
-
-  .progress-wrap {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .progress-track {
-    flex: 1;
-    height: 8px;
-    background: var(--surface-2);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: var(--success);
-    border-radius: 4px;
-    transition: width 0.4s ease;
-    width: 0%;
-  }
-
-  .progress-label {
-    font-size: 13px;
-    color: var(--text-dim);
-    white-space: nowrap;
-  }
-
-  .progress-label strong { color: var(--success); font-size: 15px; }
-
-  .container {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 24px 24px 32px;
-  }
-
-  /* Hero card */
-  .hero {
-    background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 40px;
-    margin-bottom: 32px;
-    position: relative;
-    overflow: hidden;
-  }
-  .hero::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--accent); }
-  .hero-icon { font-size: 48px; margin-bottom: 16px; }
-  .hero h1 { font-size: 32px; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.5px; }
-  .hero-desc { color: var(--text-dim); font-size: 16px; line-height: 1.7; max-width: 640px; }
-  .hero-stats { display: flex; gap: 24px; margin-top: 24px; }
-  .stat { display: flex; flex-direction: column; }
-  .stat-value { font-size: 24px; font-weight: 700; color: var(--accent); }
-  .stat-label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
-  .private-badge { display: inline-block; background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-left: 12px; vertical-align: middle; }
-
-  /* Getting started */
-  .getting-started { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 32px; }
-  .getting-started h2 { font-size: 18px; margin-bottom: 12px; color: var(--accent); }
-  .getting-started-content { color: var(--text-dim); font-size: 14px; line-height: 1.7; }
-
-  /* Lessons */
-  .lesson { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 24px; overflow: hidden; }
-  .lesson-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
-  .lesson-header:hover { background: var(--surface-2); }
-  .lesson-number { background: var(--accent); color: #fff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
-  .lesson-title { font-size: 18px; font-weight: 600; }
-  .lesson-step-count { margin-left: auto; font-size: 13px; color: var(--text-dim); }
-  .lesson-desc { padding: 0 24px 16px; color: var(--text-dim); font-size: 14px; border-bottom: 1px solid var(--border); }
-  .lesson-body { overflow: hidden; transition: max-height 0.3s ease; }
-  .lesson-body.collapsed { max-height: 0 !important; }
-  .chevron { margin-left: 8px; transition: transform 0.3s ease; color: var(--text-dim); font-size: 12px; }
-  .chevron.open { transform: rotate(90deg); }
-
-  /* Steps */
-  .step { padding: 20px 24px; border-bottom: 1px solid var(--border); }
-  .step:last-child { border-bottom: none; }
-  .step.completed { background: rgba(16, 185, 129, 0.03); }
-  .step-header { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; user-select: none; }
-  .step-number { background: var(--surface-2); border: 2px solid var(--border); color: var(--text-dim); width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 2px; transition: all 0.3s ease; }
-  .step.completed .step-number { background: var(--success); border-color: var(--success); color: #fff; }
-  .step-title-row { flex: 1; }
-  .step-title { font-size: 15px; font-weight: 600; }
-  .step-meta { display: flex; gap: 12px; margin-top: 4px; align-items: center; }
-  .step-points { font-size: 12px; color: var(--accent); font-weight: 600; }
-  .step-manual { font-size: 11px; background: rgba(139,92,246,0.15); color: #a78bfa; border-radius: 4px; padding: 1px 6px; font-weight: 500; }
-  .step-input-tag { font-size: 11px; background: rgba(6,182,212,0.15); color: #22d3ee; border-radius: 4px; padding: 1px 6px; font-weight: 500; }
-
-  .step-desc { margin-top: 12px; padding-left: 36px; color: var(--text-dim); font-size: 14px; line-height: 1.7; display: none; }
-  .step-desc.open { display: block; }
-  .step-desc p { margin-bottom: 8px; }
-  .step-desc ol, .step-desc ul { margin: 8px 0 8px 20px; }
-  .step-desc li { margin-bottom: 4px; }
-  .step-desc code { background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: 13px; font-family: "SF Mono", "Fira Code", monospace; }
-  .step-desc pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; overflow-x: auto; margin: 8px 0; font-size: 13px; font-family: "SF Mono", "Fira Code", monospace; line-height: 1.5; }
-  .step-desc pre code { background: none; padding: 0; }
-  .step-desc strong { color: var(--text); }
-  .step-desc a { color: var(--accent); text-decoration: none; }
-  .step-desc a:hover { text-decoration: underline; }
-  .step-desc blockquote { border-left: 3px solid var(--accent); padding: 8px 16px; margin: 8px 0; background: rgba(255,108,55,0.05); border-radius: 0 8px 8px 0; }
-  .step-desc table { border-collapse: collapse; margin: 8px 0; font-size: 13px; }
-  .step-desc th, .step-desc td { border: 1px solid var(--border); padding: 6px 12px; text-align: left; }
-  .step-desc th { background: var(--surface-2); font-weight: 600; }
-
-  /* Step action area */
-  .step-actions { margin-top: 12px; padding-left: 36px; display: none; }
-  .step-desc.open ~ .step-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-
-  .step-input-preview { margin-bottom: 8px; }
-  .input-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; font-weight: 500; }
-  .input-field { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--text); font-size: 14px; width: 280px; }
-  .input-field:focus { outline: none; border-color: var(--accent); }
-  .input-field::placeholder { color: var(--text-dim); opacity: 0.5; }
-
-  .validate-btn {
-    padding: 8px 24px;
-    border-radius: 8px;
-    border: none;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-  .validate-btn:hover { opacity: 0.9; }
-  .validate-btn:disabled { opacity: 0.5; cursor: default; }
-  .validate-btn.api { background: var(--accent); color: #fff; }
-  .validate-btn.manual { background: rgba(139,92,246,0.2); color: #a78bfa; border: 1px solid rgba(139,92,246,0.3); }
-  .validate-btn.loading { position: relative; color: transparent; }
-  .validate-btn.loading::after { content: ""; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .step-result {
-    font-size: 13px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    margin-top: 8px;
-    margin-left: 36px;
-    display: none;
-    line-height: 1.5;
-  }
-  .step-result.visible { display: block; }
-  .step-result.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); color: var(--success); }
-  .step-result.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: var(--error); }
-
-  .footer { text-align: center; padding: 32px 24px; color: var(--text-dim); font-size: 12px; }
-  .footer a { color: var(--accent); text-decoration: none; }
-
-  .reload-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 24px; text-align: center; z-index: 20; }
-  .reload-bar button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 24px; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .reload-bar button:hover { opacity: 0.9; }
-  .reload-bar span { margin-left: 12px; color: var(--text-dim); font-size: 12px; }
-</style>
-</head>
-<body>
-
-<div class="header">
-  <span class="header-logo">\u{1F680} LiftOff</span>
-  <span class="header-sep">/</span>
-  <span class="header-title">Module Preview</span>
-</div>
-
-<div class="api-key-bar">
-  <label for="api-key-input">Postman API Key</label>
-  <input type="password" id="api-key-input" placeholder="PMAK-..." autocomplete="off">
-  <button class="connect-btn" id="connect-btn" onclick="connectKey()">Connect</button>
-  <span class="key-status" id="key-status"></span>
-</div>
-
-<div class="progress-bar-container">
-  <div class="progress-wrap">
-    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-    <div class="progress-label"><strong id="points-earned">0</strong> / ${totalPoints} pts</div>
-  </div>
-</div>
-
-<div class="container">
-
-  <!-- Hero -->
-  <div class="hero">
-    <div class="hero-icon">${escHtml(mod.icon || "\u{1F680}")}</div>
-    <h1>
-      ${escHtml(mod.title)}
-      ${mod.private ? '<span class="private-badge">Private</span>' : ""}
-    </h1>
-    <div class="hero-desc">${renderMarkdownInline(mod.description)}</div>
-    ${(mod.contributors || []).length ? `<div class="hero-byline">Community module by ${mod.contributors
-      .map((c) => `<a href="${escHtml(c.url || "https://github.com/" + c.github)}" target="_blank" rel="noopener"><img src="https://github.com/${escHtml(c.github)}.png?size=48" alt="" width="20" height="20">${escHtml(c.name)} <span>@${escHtml(c.github)}</span></a>`)
-      .join(", ")}</div>` : `<div class="hero-byline missing">⚠ No author yet. Add **AUTHOR:** Your Name (@handle) to the top of content.md and re-run generate.</div>`}
-    ${mod.outcome ? `<div class="hero-outcome"><strong>You'll build:</strong> ${escHtml(mod.outcome)}</div>` : ""}
-    <div class="hero-stats">
-      <div class="stat"><span class="stat-value">${mod.lessons.length}</span><span class="stat-label">Lessons</span></div>
-      <div class="stat"><span class="stat-value">${totalSteps}</span><span class="stat-label">Steps</span></div>
-      <div class="stat"><span class="stat-value">${totalPoints}</span><span class="stat-label">Points</span></div>
-    </div>
-  </div>
-
-  ${mod.gettingStarted ? `
-  <div class="getting-started">
-    <h2>${escHtml(mod.gettingStartedTitle || "Before you start")}</h2>
-    <div class="getting-started-content">${renderMarkdownBlock(mod.gettingStarted)}</div>
-  </div>` : ""}
-
-  <!-- Lessons -->
-  ${mod.lessons.map((lesson, li) => `
-  <div class="lesson">
-    <div class="lesson-header" onclick="toggleLesson(${li})">
-      <span class="lesson-number">${lesson.partNumber}</span>
-      <span class="lesson-title">${escHtml(lesson.title)}</span>
-      <span class="lesson-step-count">${lesson.steps.length} step${lesson.steps.length !== 1 ? "s" : ""}</span>
-      <span class="chevron open" id="chevron-${li}">▶</span>
-    </div>
-    ${lesson.description ? `<div class="lesson-desc">${renderMarkdownInline(lesson.description)}</div>` : ""}
-    <div class="lesson-body" id="lesson-body-${li}">
-      ${lesson.steps.map((step, si) => `
-      <div class="step" id="step-${li}-${si}" data-step-number="${globalStepNumber(step)}" data-validator-id="${escHtml(step.validatorId)}" data-points="${step.points}" data-manual="${step.manual || false}">
-        <div class="step-header" onclick="toggleStep(${li}, ${si})">
-          <span class="step-number" id="step-num-${li}-${si}">${step.stepNumber}</span>
-          <div class="step-title-row">
-            <div class="step-title">${escHtml(step.title)}</div>
-            <div class="step-meta">
-              <span class="step-points">${step.points} pts</span>
-              ${step.manual ? '<span class="step-manual">Manual</span>' : ""}
-              ${step.inputField ? '<span class="step-input-tag">Input</span>' : ""}
-            </div>
-          </div>
-        </div>
-        <div class="step-desc" id="step-desc-${li}-${si}">${renderMarkdownBlock(step.description)}</div>
-        <div class="step-actions">
-          ${step.inputField ? `
-          <div class="step-input-preview">
-            <div class="input-label">${escHtml(step.inputField.label)}</div>
-            <input class="input-field" type="text" id="input-${li}-${si}" placeholder="${escHtml(step.inputField.placeholder || "")}">
-          </div>` : ""}
-          <button class="validate-btn ${step.manual ? "manual" : "api"}" id="btn-${li}-${si}" onclick="runValidation(${li}, ${si})">
-            ${step.manual ? "✓ Done" : "Validate"}
-          </button>
-        </div>
-        <div class="step-result" id="result-${li}-${si}"></div>
-      </div>`).join("")}
-    </div>
-  </div>`).join("")}
-
-</div>
-
-<div class="reload-bar">
-  <button onclick="location.reload()">↻ Reload Preview</button>
-  <span>Edit your module files, then reload to see changes</span>
-</div>
-
-<div class="footer">
-  <p>LiftOff Community Module Preview · <a href="https://github.com/Postman-DevRel/liftoff-community-modules">GitHub</a></p>
-</div>
-
-<script>
-const MODULE = ${moduleDataJson};
-const HINTS = ${hintsJson};
-const TOTAL_POINTS = ${totalPoints};
-
-let apiKey = '';
-let connected = false;
-let context = {};
-let completedSteps = new Set();
-let earnedPoints = 0;
-
-// --- API key connection ---
-
-async function connectKey() {
-  const input = document.getElementById('api-key-input');
-  const btn = document.getElementById('connect-btn');
-  const status = document.getElementById('key-status');
-
-  apiKey = input.value.trim();
-  if (!apiKey) { status.className = 'key-status error'; status.textContent = 'Enter an API key'; return; }
-
-  btn.disabled = true;
-  status.className = 'key-status loading';
-  status.textContent = 'Connecting...';
-
-  try {
-    const res = await fetch('/api/verify-key', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey })
-    });
-    const data = await res.json();
-
-    if (data.success) {
-      connected = true;
-      status.className = 'key-status connected';
-      status.textContent = '✓ ' + data.user.name + (data.user.email ? ' (' + data.user.email + ')' : '');
-      btn.textContent = 'Connected';
-      input.type = 'password';
-    } else {
-      status.className = 'key-status error';
-      status.textContent = data.message || 'Connection failed';
-    }
-  } catch (e) {
-    status.className = 'key-status error';
-    status.textContent = 'Network error';
-  }
-  btn.disabled = false;
+  const hasBadge = fs.existsSync(path.join(moduleDir, "badge.png"));
+  const imageExists = (name) =>
+    [path.join(moduleDir, "images", name), path.join(moduleDir, name)].some((f) => fs.existsSync(f));
+  return buildPage(moduleJson, contentMd, hints, { hasBadge, imageExists });
 }
 
-document.getElementById('api-key-input').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') connectKey();
-});
+// --- Static files: badge.png and lesson images ---
 
-// --- Step validation ---
+const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
-async function runValidation(li, si) {
-  const stepEl = document.getElementById('step-' + li + '-' + si);
-  const btn = document.getElementById('btn-' + li + '-' + si);
-  const resultEl = document.getElementById('result-' + li + '-' + si);
-  const stepNum = parseInt(stepEl.dataset.stepNumber);
-  const validatorId = stepEl.dataset.validatorId;
-  const isManual = stepEl.dataset.manual === 'true';
-  const stepKey = li + '-' + si;
-
-  if (completedSteps.has(stepKey)) return;
-
-  if (!isManual && !connected) {
-    resultEl.className = 'step-result visible error';
-    resultEl.textContent = 'Connect your Postman API key first.';
+function serveModuleFile(res, fileName) {
+  // Images live in <module>/images/ (as in LiftOff) or next to content.md.
+  const safe = path.basename(decodeURIComponent(fileName));
+  const candidates = [path.join(moduleDir, "images", safe), path.join(moduleDir, safe)];
+  const file = candidates.find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
+  const type = MIME[path.extname(safe).toLowerCase()];
+  if (!file || !type) {
+    res.writeHead(404);
+    res.end("Not found");
     return;
   }
-
-  btn.classList.add('loading');
-  btn.disabled = true;
-
-  try {
-    const res = await fetch('/api/validate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apiKey, stepNumber: stepNum, validatorId, context })
-    });
-    const data = await res.json();
-
-    if (data.context) context = data.context;
-
-    if (data.success) {
-      completedSteps.add(stepKey);
-      earnedPoints += parseInt(stepEl.dataset.points) || 0;
-      stepEl.classList.add('completed');
-
-      const numEl = document.getElementById('step-num-' + li + '-' + si);
-      numEl.textContent = '✓';
-
-      resultEl.className = 'step-result visible success';
-      resultEl.textContent = data.message;
-
-      updateProgress();
-    } else {
-      resultEl.className = 'step-result visible error';
-      resultEl.textContent = data.message;
-    }
-  } catch (e) {
-    resultEl.className = 'step-result visible error';
-    resultEl.textContent = 'Request failed: ' + e.message;
-  }
-
-  btn.classList.remove('loading');
-  btn.disabled = completedSteps.has(stepKey);
-}
-
-function updateProgress() {
-  const pct = TOTAL_POINTS > 0 ? (earnedPoints / TOTAL_POINTS * 100) : 0;
-  document.getElementById('progress-fill').style.width = pct + '%';
-  document.getElementById('points-earned').textContent = earnedPoints;
-}
-
-// --- UI toggles ---
-
-function toggleLesson(li) {
-  document.getElementById('lesson-body-' + li).classList.toggle('collapsed');
-  document.getElementById('chevron-' + li).classList.toggle('open');
-}
-
-function toggleStep(li, si) {
-  document.getElementById('step-desc-' + li + '-' + si).classList.toggle('open');
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  var first = document.getElementById('step-desc-0-0');
-  if (first) first.classList.add('open');
-});
-</script>
-
-</body>
-</html>`;
-}
-
-// --- Markdown rendering ---
-
-function escHtml(str) {
-  if (!str) return "";
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function renderMarkdownInline(text) {
-  if (!text) return "";
-  let s = escHtml(text);
-  s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  s = s.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  s = s.replace(/`(.+?)`/g, "<code>$1</code>");
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
-  s = s.replace(/\n/g, " ");
-  return s;
-}
-
-function renderMarkdownBlock(text) {
-  if (!text) return "";
-  const lines = text.split("\n");
-  let html = "";
-  let inCodeBlock = false, codeLines = [];
-  let inList = false, listType = "";
-  let inTable = false, tableRows = [];
-  let inBlockquote = false, bqLines = [];
-
-  function flushBq() { if (inBlockquote && bqLines.length) { html += "<blockquote>" + bqLines.join("<br>") + "</blockquote>"; bqLines = []; inBlockquote = false; } }
-  function flushList2() { if (inList) { html += listType === "ol" ? "</ol>" : "</ul>"; inList = false; } }
-  function flushTable2() { if (inTable && tableRows.length) { html += "<table>"; tableRows.forEach((row, i) => { const tag = i === 0 ? "th" : "td"; html += "<tr>" + row.map(c => "<" + tag + ">" + fmt(c) + "</" + tag + ">").join("") + "</tr>"; }); html += "</table>"; tableRows = []; inTable = false; } }
-  function fmt(s) { s = escHtml(s); s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); s = s.replace(/\*(.+?)\*/g, "<em>$1</em>"); s = s.replace(/`(.+?)`/g, "<code>$1</code>"); s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>'); return s; }
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.trim().startsWith("```")) { if (inCodeBlock) { html += "<pre><code>" + escHtml(codeLines.join("\n")) + "</code></pre>"; codeLines = []; inCodeBlock = false; } else { flushBq(); flushList2(); flushTable2(); inCodeBlock = true; } continue; }
-    if (inCodeBlock) { codeLines.push(line); continue; }
-    if (line.startsWith("> ")) { flushList2(); flushTable2(); inBlockquote = true; bqLines.push(fmt(line.slice(2))); continue; } else { flushBq(); }
-    if (line.trim().startsWith("|") && line.trim().endsWith("|")) { const cells = line.split("|").slice(1, -1).map(c => c.trim()); if (cells.every(c => /^[-:]+$/.test(c))) continue; flushList2(); inTable = true; tableRows.push(cells); continue; } else { flushTable2(); }
-    const olMatch = line.match(/^(\d+)\.\s+(.*)$/);
-    if (olMatch) { flushTable2(); if (!inList || listType !== "ol") { flushList2(); html += "<ol>"; inList = true; listType = "ol"; } html += "<li>" + fmt(olMatch[2]) + "</li>"; continue; }
-    const ulMatch = line.match(/^[-*]\s+(.*)$/);
-    if (ulMatch) { flushTable2(); if (!inList || listType !== "ul") { flushList2(); html += "<ul>"; inList = true; listType = "ul"; } html += "<li>" + fmt(ulMatch[1]) + "</li>"; continue; }
-    flushList2();
-    if (line.trim() === "") continue;
-    html += "<p>" + fmt(line) + "</p>";
-  }
-  flushBq(); flushList2(); flushTable2();
-  if (inCodeBlock) html += "<pre><code>" + escHtml(codeLines.join("\n")) + "</code></pre>";
-  return html;
+  res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" });
+  fs.createReadStream(file).pipe(res);
 }
 
 // --- HTTP server ---
@@ -1026,8 +478,26 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.url === "/" || req.url === "/index.html") {
+    let html;
+    try {
+      html = buildHtml();
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end(`Could not render the preview: ${e.message}\n\nCheck module.json is valid JSON, then reload.`);
+      return;
+    }
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(buildHtml());
+    res.end(html);
+    return;
+  }
+
+  if (req.method === "GET" && req.url.startsWith("/images/")) {
+    serveModuleFile(res, req.url.slice("/images/".length).split("?")[0]);
+    return;
+  }
+
+  if (req.method === "GET" && req.url.split("?")[0] === "/badge.png") {
+    serveModuleFile(res, "badge.png");
     return;
   }
 
