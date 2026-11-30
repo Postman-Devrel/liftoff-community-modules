@@ -1,35 +1,39 @@
 {
-  "id": "my-module-name",
+  "id": "module-template",
   "title": "My Module Title",
-  "description": "A clear description of what learners will build and learn in this module. Use **Markdown** for formatting. Aim for 2–3 sentences that explain the hands-on outcome.",
-  "gettingStarted": "List what learners need before they start:\n\n1. **Postman account** — [sign up free](https://www.postman.com/)\n2. **Postman API key** — go to [postman.co/settings/me/api-keys](https://go.postman.co/settings/me/api-keys)\n3. Any other prerequisites specific to your module",
-  "gettingStartedTitle": "Before you start",
+  "description": "In one or two plain sentences, say what the learner learns and what they actually do. Name the API they'll use.",
+  "outcome": "A Postman workspace with a collection that calls the Postman Echo API.",
   "color": "#FF6C37",
-  "icon": "🚀",
-  "private": false,
+  "icon": "📡",
+  "contributors": [
+    {
+      "name": "Your Name",
+      "github": "your-github-handle"
+    }
+  ],
   "lessons": [
     {
       "id": "lesson-1-get-set-up",
       "slug": "get-set-up",
       "title": "Get Set Up",
       "partNumber": 1,
-      "description": "Set up the workspace and tools you'll need for the rest of this module.",
+      "description": "Set up the workspace you'll use for the rest of this module.",
       "steps": [
         {
-          "id": "step-1-create-a-workspace",
+          "id": "module-template-step-1-create-a-workspace",
           "stepNumber": 1,
           "title": "Create a Workspace",
-          "description": "Create a new workspace in Postman for this module.\n\n1. Open Postman and click **Workspaces** in the header.\n2. Click **Create Workspace**.\n3. Name it **My Module Name** and set visibility to **Personal**.\n4. Click **Create Workspace**.\n\nPaste the workspace URL or ID below to verify.",
+          "description": "A dedicated workspace keeps everything you build in this module in one place, so it's easy to find and easy to check.\n\n1. Open the **Postman desktop app** ([download Postman](https://www.postman.com/downloads/) if you don't have it).\n2. Click **Workspaces** in the top navigation → **Create**.\n3. In **Workspace name**, enter your name followed by the module name, e.g. *Alex - My Module*:\n\n```text-editable\n[your name] - My Module\n```\n\n4. For **Who can access**, choose **Only you and invited people**. **Internal** is already selected.\n5. Leave the template on **Blank workspace**, then click **Create Workspace**.",
           "points": 10,
-          "validatorId": "validate-my-module-name-create-workspace"
+          "validatorId": "validate-module-template-create-a-workspace"
         },
         {
-          "id": "step-2-do-something",
+          "id": "module-template-step-2-explore-the-workspace",
           "stepNumber": 2,
-          "title": "Do Something",
-          "description": "Describe what the learner should do in this step. Be specific — include exact UI paths, expected outcomes, and what to paste/enter for validation.\n\nFor manual steps (no API-based validation), add `\"manual\": true`.",
+          "title": "Explore the Workspace",
+          "description": "Before you build anything, take a minute to learn where things live. This step is self-reported, because there's nothing in the Postman API to check.\n\n1. Open the workspace you just created.\n2. Find **Collections**, **Environments** and **History** in the left sidebar.\n3. Click **Done** when you're ready to move on.",
           "points": 10,
-          "validatorId": "validate-my-module-name-do-something",
+          "validatorId": "validate-module-template-explore-the-workspace",
           "manual": true
         }
       ]
@@ -39,20 +43,24 @@
       "slug": "build-something",
       "title": "Build Something",
       "partNumber": 2,
-      "description": "The core hands-on lesson where learners build the main artifact.",
+      "description": "Build the main thing this module is about.",
       "steps": [
         {
-          "id": "step-1-build-the-thing",
+          "id": "module-template-step-3-build-the-collection",
           "stepNumber": 1,
-          "title": "Build the Thing",
-          "description": "Describe the hands-on step. If the step requires user input (e.g. a GitHub username), add an `inputField` object.\n\nExample with input field — the learner enters a value that gets passed to the validator:",
-          "points": 20,
-          "validatorId": "validate-my-module-name-build-the-thing",
-          "inputField": {
-            "key": "someValue",
-            "label": "Your Value",
-            "placeholder": "e.g. example-value"
-          }
+          "title": "Build the Collection",
+          "description": "Collections hold your saved requests. You'll create one and send your first request.\n\n1. In the left sidebar, click **Collections** → **+**.\n2. Name the collection **My First Collection**.\n3. Add a **GET** request with this URL:\n\n```\nhttps://postman-echo.com/get\n```\n\n4. Click **Send** and confirm you see a **200 OK** response.\n5. Click **Save**.",
+          "points": 10,
+          "validatorId": "validate-module-template-build-the-collection"
+        },
+        {
+          "id": "module-template-step-4-run-the-collection",
+          "stepNumber": 2,
+          "title": "Run the Collection",
+          "description": "Running a collection sends every request in it and checks the results in one go.\n\n1. Hover over **My First Collection**, click **⋯** → **Run**.\n2. Click **Run My First Collection**.\n3. Confirm every request returns **200 OK**.",
+          "points": 10,
+          "validatorId": "validate-module-template-run-the-collection",
+          "manual": true
         }
       ]
     }

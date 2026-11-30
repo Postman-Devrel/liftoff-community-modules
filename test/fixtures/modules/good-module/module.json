@@ -1,0 +1,68 @@
+{
+  "id": "good-module",
+  "title": "Good Fixture Module",
+  "description": "Create a workspace and a collection that calls the Postman Echo API, then run it. This fixture is used by the tooling tests.",
+  "outcome": "A Postman workspace with a collection that calls the Postman Echo API.",
+  "color": "#06B6D4",
+  "icon": "⚡",
+  "contributors": [
+    {
+      "name": "Fixture Author",
+      "github": "fixture-author"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "lesson-1-get-set-up",
+      "slug": "get-set-up",
+      "title": "Get Set Up",
+      "partNumber": 1,
+      "description": "Set up the workspace you'll use for the rest of this module.",
+      "steps": [
+        {
+          "id": "good-module-step-1-create-a-workspace",
+          "stepNumber": 1,
+          "title": "Create a Workspace",
+          "description": "A dedicated workspace keeps everything you build in this module in one place, so it's easy to find and easy to check.\n\n1. Open the **Postman desktop app** ([download Postman](https://www.postman.com/downloads/) if you don't have it).\n2. Click **Workspaces** in the top navigation → **Create**.\n3. In **Workspace name**, enter your name followed by the module name, e.g. *Alex - My Module*:\n\n```text-editable\n[your name] - My Module\n```\n\n4. For **Who can access**, choose **Only you and invited people**. **Internal** is already selected.\n5. Leave the template on **Blank workspace**, then click **Create Workspace**.",
+          "points": 10,
+          "validatorId": "validate-good-module-create-a-workspace"
+        },
+        {
+          "id": "good-module-step-2-explore-the-workspace",
+          "stepNumber": 2,
+          "title": "Explore the Workspace",
+          "description": "Before you build anything, take a minute to learn where things live. This step is self-reported, because there's nothing in the Postman API to check.\n\n1. Open the workspace you just created.\n2. Find **Collections**, **Environments** and **History** in the left sidebar.\n3. Click **Done** when you're ready to move on.",
+          "points": 10,
+          "validatorId": "validate-good-module-explore-the-workspace",
+          "manual": true
+        }
+      ]
+    },
+    {
+      "id": "lesson-2-build-something",
+      "slug": "build-something",
+      "title": "Build Something",
+      "partNumber": 2,
+      "description": "Build and run a collection against Postman Echo.",
+      "steps": [
+        {
+          "id": "good-module-step-3-build-the-collection",
+          "stepNumber": 1,
+          "title": "Build the Collection",
+          "description": "Collections hold your saved requests. You'll create one and send your first request.\n\n1. In the left sidebar, click **Collections** → **+**.\n2. Name the collection **My First Collection**.\n3. Add a **GET** request with this URL:\n\n```\nhttps://postman-echo.com/get\n```\n\n4. Click **Send** and confirm you see a **200 OK** response.\n5. Click **Save**.",
+          "points": 10,
+          "validatorId": "validate-good-module-build-the-collection"
+        },
+        {
+          "id": "good-module-step-4-run-the-collection",
+          "stepNumber": 2,
+          "title": "Run the Collection",
+          "description": "Running a collection sends every request in it and checks the results in one go.\n\n1. Hover over **My First Collection**, click **⋯** → **Run**.\n2. Click **Run My First Collection**.\n3. Confirm every request returns **200 OK**.",
+          "points": 10,
+          "validatorId": "validate-good-module-run-the-collection",
+          "manual": true
+        }
+      ]
+    }
+  ]
+}

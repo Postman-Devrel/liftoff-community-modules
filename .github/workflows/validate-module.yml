@@ -1,9 +1,17 @@
 name: Validate Module Submission
 
+# Runs the PR's own code with a read-only token and no secrets, so it is safe
+# for fork PRs. It writes a JSON report as an artifact; pr-feedback.yml turns
+# that into the sticky comment and labels.
+
 on:
   pull_request:
     paths:
       - "modules/**"
+
+permissions:
+  contents: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -22,5 +30,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: List changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -p feedback
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[] | select(.status != "removed") | .filename' > feedback/changed-files.txt
+          echo "$PR_NUMBER" > feedback/pr-number.txt
+
       - name: Validate module(s)
-        run: node scripts/validate.js
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node scripts/validate.js --json feedback/report.json --changed-files feedback/changed-files.txt --pr-author "$PR_AUTHOR"
+
+      - name: Upload report for the feedback comment
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-feedback
+          path: feedback/
+          retention-days: 7

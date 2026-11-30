@@ -25,6 +25,7 @@ jobs:
           LIFTOFF_TOKEN: ${{ secrets.LIFTOFF_READ_TOKEN }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
 
@@ -35,12 +36,16 @@ jobs:
 
           # gh api exits non-zero on any non-2xx response, so a bad or expired
           # token fails here with GitHub's message instead of a jq error.
+          # The list is never printed: it includes private module ids and this
+          # repo's Actions logs are public.
           EXISTING=$(GH_TOKEN="$LIFTOFF_TOKEN" gh api \
-            repos/Postman-DevRel/liftoff/contents/src/content/modules \
+            repos/Postman-Devrel/liftoff/contents/src/content/modules \
             --jq '.[] | select(.type == "dir") | .name')
-
-          echo "Existing modules in liftoff:"
-          echo "$EXISTING"
+          # Modules already copied into LiftOff's community staging area.
+          STAGED=$(GH_TOKEN="$LIFTOFF_TOKEN" gh api \
+            repos/Postman-Devrel/liftoff/contents/src/content/community-staging \
+            --jq '.[] | select(.type == "dir") | .name' 2>/dev/null || true)
+          EXISTING=$(printf '%s\n%s\n' "$EXISTING" "$STAGED")
 
           # Module IDs this PR adds or changes (modules/<id>/...).
           SUBMITTED=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" \
@@ -52,8 +57,13 @@ jobs:
 
           COLLISION=0
           for MODULE_ID in $SUBMITTED; do
+            # A module already merged here is an update to itself, not a clash.
+            if gh api "repos/$REPO/contents/modules/$MODULE_ID?ref=$BASE_REF" --silent 2>/dev/null; then
+              echo "'$MODULE_ID' is already in this repo: treating this PR as an update."
+              continue
+            fi
             if grep -qxF "$MODULE_ID" <<< "$EXISTING"; then
-              echo "::error::Module ID '$MODULE_ID' already exists in the main liftoff repo"
+              echo "::error::Module ID '$MODULE_ID' already exists in LiftOff. Pick a new id: rename the folder and run npm run generate."
               COLLISION=1
             fi
           done

@@ -1,0 +1,29 @@
+name: 🆘 I'm stuck
+description: Something in the tooling or the guide isn't working for you. We'll help.
+title: "Stuck: "
+labels: ["help-wanted", "contributor-experience"]
+body:
+  - type: markdown
+    attributes:
+      value: Sorry you're stuck! Tell us what you tried and we'll get you moving. If the guide was confusing, say so; we'll fix the guide too.
+  - type: input
+    id: command
+    attributes:
+      label: Which command or step?
+      placeholder: npm run generate modules/my-module
+  - type: textarea
+    id: output
+    attributes:
+      label: What happened?
+      description: Paste the output of `npm test` or the error you saw.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: pr
+    attributes:
+      label: Link to your PR or fork (if you have one)

@@ -1,0 +1,58 @@
+name: Thank Contributor
+
+# LiftOff sends these back (repository_dispatch) as a module moves along:
+#   community-module-staged  {pr, id, title}
+#   community-module-live    {pr, id, title, url, card_url, contributors: [handle]}
+# Payload values are validated before they go into a comment.
+
+on:
+  repository_dispatch:
+    types: [community-module-staged, community-module-live]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment on the original PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event.action }}
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: |
+          set -euo pipefail
+          PR=$(jq -r '.pr' <<< "$PAYLOAD")
+          ID=$(jq -r '.id' <<< "$PAYLOAD")
+          TITLE=$(jq -r '.title // ""' <<< "$PAYLOAD" | tr -d '\r\n<>@`' | cut -c1-120)
+          [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::bad pr"; exit 1; }
+          [[ "$ID" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::bad id"; exit 1; }
+          AUTHOR=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.login')
+          SITE="https://quickstarts.postman.com/liftoff"
+
+          if [ "$EVENT" = "community-module-staged" ]; then
+            BODY=$(printf '%s\n' \
+              "## 🧪 In staging" \
+              "" \
+              "@${AUTHOR}, **${TITLE:-$ID}** is now in LiftOff's staging area. The team is running every step end to end, finishing the validators and designing its badge. We'll comment again when it's live." )
+          else
+            CARDS=$(jq -r '.contributors // [] | .[]' <<< "$PAYLOAD" | grep -E '^[A-Za-z0-9-]{1,39}$' \
+              | sed "s#.*#- [Your contributor card](${SITE}/share/contributor/&/) (@&)#" || true)
+            [ -n "$CARDS" ] || CARDS="- [Your contributor card](${SITE}/share/contributor/${AUTHOR}/)"
+            BODY=$(printf '%s\n' \
+              "## 🚀 It's live!" \
+              "" \
+              "@${AUTHOR}, **${TITLE:-$ID}** is now live on LiftOff, with your name on it." \
+              "" \
+              "- [Open the module](${SITE}/modules/${ID}/)" \
+              "$CARDS" \
+              "" \
+              "Share your card on LinkedIn, X or Bluesky: open it and click **Share this card**. Thank you for building for the community! 💜" )
+          fi
+          gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" > /dev/null
+          echo "Commented on #$PR ($EVENT)"
