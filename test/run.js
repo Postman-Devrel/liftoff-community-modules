@@ -53,6 +53,7 @@ for (const code of [
   "step-id-prefix",
   "missing-validator",
   "validator-export",
+  "validator-points",
 ]) {
   test(`broken module reports ${code}`, () => assert.ok(codes("broken-module").includes(code), `got ${codes("broken-module").join(", ")}`));
 }
