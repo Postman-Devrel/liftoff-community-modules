@@ -3,7 +3,7 @@ import type { ValidatorFn } from "../types";
 /**
  * Create a Workspace
  * TODO: Implement validation logic.
- * Hint: A workspace whose name starts with "Dynamic Variables -" exists and was created by the current user.
+ * Hint: A workspace named "<name> - Dynamic Variables" exists and was created by the current user.
  */
 export const validateDynamicVariablesCreateAWorkspace: ValidatorFn = async (apiKey, context) => {
   // Example: call the Postman API to verify the step
