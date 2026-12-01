@@ -28,7 +28,7 @@ You only ever edit files in `modules/<your-id>/`, and usually only `content.md`.
 
 ## Pick a module id
 
-`npm run new` asks for one and checks it's free, both here and in live LiftOff. Ids are kebab-case (`graphql-basics`, `api-security-101`) and become the URL: `quickstarts.postman.com/liftoff/modules/<id>`. The folder name and the id must match.
+`npm run new` asks for one and checks it's free, both here and in live LiftOff. Ids are kebab-case (`graphql-basics`, `api-security-101`) and become the URL: `www.postman.com/liftoff/modules/<id>`. The folder name and the id must match.
 
 ## Write content.md
 
@@ -111,7 +111,7 @@ Each step has a validator in `validators/` that checks the learner's work throug
 Credit comes from the `**AUTHOR:**` lines in `content.md`. Once your module is live you'll get:
 
 - a **"Community module by @you"** byline with your GitHub avatar on the module page,
-- your own **contributor share card** at `quickstarts.postman.com/liftoff/share/contributor/<your-handle>`, ready for LinkedIn, X and Bluesky,
+- your own **contributor share card** at `www.postman.com/liftoff/share/contributor/<your-handle>`, ready for LinkedIn, X and Bluesky,
 - `Co-authored-by` credit on the commits that bring your module into LiftOff,
 - a spot in the [community modules list](README.md#community-modules-in-liftoff).
 

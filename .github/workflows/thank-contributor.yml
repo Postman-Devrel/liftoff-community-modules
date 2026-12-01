@@ -33,7 +33,14 @@ jobs:
           [[ "$PR" =~ ^[0-9]+$ ]] || { echo "::error::bad pr"; exit 1; }
           [[ "$ID" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::bad id"; exit 1; }
           AUTHOR=$(gh api "repos/$REPO/pulls/$PR" --jq '.user.login')
-          SITE="https://quickstarts.postman.com/liftoff"
+          SITE="https://www.postman.com/liftoff"
+
+          # A redeploy of the same commit can send the live event again: say it once.
+          if [ "$EVENT" = "community-module-live" ] && \
+             gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[].body' | grep -q "It's live!"; then
+            echo "Already announced on #$PR, skipping"
+            exit 0
+          fi
 
           if [ "$EVENT" = "community-module-staged" ]; then
             BODY=$(printf '%s\n' \
