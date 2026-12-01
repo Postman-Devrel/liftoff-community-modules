@@ -1,0 +1,161 @@
+{
+  "id": "dynamic-variables",
+  "title": "Dynamic Variables: Generate and Reuse Test Data",
+  "description": "Generate fresh test data on every request with dynamic variables like `{{$randomEmail}}` and `{{$guid}}`, then capture and reuse those values in a create, read and update workflow. You'll send every request to [Postman Echo](https://postman-echo.com).",
+  "outcome": "A collection that creates, reads and updates a user with fresh dynamic test data on every run.",
+  "gettingStarted": "### What you'll need\n\n1. **A Postman account.** [Sign up free](https://www.postman.com/postman-account/) if you don't have one.\n2. **The Postman desktop app.** [Download Postman](https://www.postman.com/downloads/) if you don't have it.\n3. **A Postman API key.** LiftOff uses it to check your work. [Generate one here](https://go.postman.co/settings/me/api-keys).",
+  "gettingStartedTitle": "Before you start",
+  "color": "#8B5CF6",
+  "icon": "🎲",
+  "contributors": [
+    {
+      "name": "Hemanth",
+      "github": "Redeye04"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "lesson-1-meet-dynamic-variables",
+      "slug": "meet-dynamic-variables",
+      "title": "Meet Dynamic Variables",
+      "partNumber": 1,
+      "description": "Set up a workspace and a collection, then send your first request with dynamic variables.",
+      "steps": [
+        {
+          "id": "dynamic-variables-step-1-create-a-workspace",
+          "stepNumber": 1,
+          "title": "Create a Workspace",
+          "description": "A dedicated workspace keeps the collection, requests and variables for this module in one place, separate from your other work.\n\n1. Open the **Postman desktop app**.\n2. Click **Workspaces** in the top navigation → **Create**.\n3. In **Workspace name**, enter your name followed by the module name, e.g. *Alex - Dynamic Variables*:\n\n```text-editable\n[your name] - Dynamic Variables\n```\n\n4. For **Who can access**, choose **Only you and invited people**. **Internal** is already selected.\n5. Leave the template on **Blank workspace**, then click **Create Workspace**.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-create-a-workspace"
+        },
+        {
+          "id": "dynamic-variables-step-2-create-a-collection",
+          "stepNumber": 2,
+          "title": "Create a Collection",
+          "description": "A collection groups related requests, so they can share variables and run together. You'll do both later in this module.\n\n1. In the left sidebar, click **Collections** → **+**.\n2. Name the collection **User Lifecycle**.\n\nAn empty **User Lifecycle** collection appears in the sidebar.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-create-a-collection"
+        },
+        {
+          "id": "dynamic-variables-step-3-send-your-first-dynamic-variable",
+          "stepNumber": 3,
+          "title": "Send Your First Dynamic Variable",
+          "description": "Dynamic variables are built-in placeholders that start with `$`. Postman replaces each one with a new value **every time you send a request**, and you don't define them anywhere. They use the [Faker](https://github.com/faker-js/faker) library to produce realistic names, emails, UUIDs, dates and more. See the full [dynamic variables list](https://learning.postman.com/docs/tests-and-scripts/write-scripts/variables-list/) in the Postman Docs.\n\n| Syntax | Who defines it | Value |\n|--------|----------------|-------|\n| `{{baseUrl}}` | You (collection, environment or global variable) | Whatever you set. It stays the same until you change it |\n| `{{$guid}}` | Postman (built-in) | A brand new value on every send |\n\nYou'll use these in this module:\n\n| Variable | Example output |\n|----------|----------------|\n| `{{$guid}}` | `611c2e81-2ccb-42d8-9ddc-2d0bfa65c1b4` |\n| `{{$timestamp}}` | `1732190400` (Unix seconds) |\n| `{{$isoTimestamp}}` | `2026-11-21T10:15:30.000Z` |\n| `{{$randomFullName}}` | `Melba Kshlerin` |\n| `{{$randomEmail}}` | `Kaci.Jacobson@yahoo.com` |\n| `{{$randomInt}}` | `742` (between 0 and 1000) |\n\nTry them in a URL and a header:\n\n1. In the **User Lifecycle** collection, click **Add a request** and name it **Echo Dynamic Values**.\n2. Set the method to **GET** and enter this URL:\n\n   ```\n   https://postman-echo.com/get?requestId={{$guid}}&sentAt={{$timestamp}}\n   ```\n\n3. Open the **Headers** tab and add a header with key `X-Trace-Id` and value `{{$randomUUID}}`.\n4. Click **Send**. In the response, find `args.requestId`, `args.sentAt` and `headers.x-trace-id`. Each holds a generated value.\n5. Click **Send** again. Every value changes.\n6. Click **Save**.\n\n**Tip:** Type `{{$` in the URL bar, a body or a header to see autocomplete suggestions for every dynamic variable.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-send-your-first-dynamic-variable"
+        }
+      ]
+    },
+    {
+      "id": "lesson-2-seed-realistic-request-payloads",
+      "slug": "seed-realistic-request-payloads",
+      "title": "Seed Realistic Request Payloads",
+      "partNumber": 2,
+      "description": "Use dynamic variables in a JSON body to create a unique user on every send.",
+      "steps": [
+        {
+          "id": "dynamic-variables-step-4-build-a-create-user-request",
+          "stepNumber": 1,
+          "title": "Build a Create User Request",
+          "description": "A hardcoded payload breaks when you send it twice, because a real API rejects the duplicate email or ID. Dynamic variables make every request unique, so you can send it as often as you like.\n\n1. In the **User Lifecycle** collection, add a new request named **Create User**.\n2. Set the method to **POST** and the URL to:\n\n   ```\n   https://postman-echo.com/post\n   ```\n\n3. Open the **Body** tab, select **raw**, and choose **JSON** from the dropdown.\n4. Paste this body:\n\n   ```json\n   {\n     \"id\": \"{{$guid}}\",\n     \"name\": \"{{$randomFullName}}\",\n     \"email\": \"{{$randomEmail}}\",\n     \"age\": {{$randomInt}},\n     \"createdAt\": \"{{$isoTimestamp}}\"\n   }\n   ```\n\n5. Click **Send**. Expect `200 OK`. The `json` field in the response shows the values Postman generated.\n6. Send it a few more times and watch every field change, then click **Save**.\n\n**Note:** `age` has no quotes because `{{$randomInt}}` produces a number. Postman may underline it as invalid JSON in the editor. That's fine, because it's valid once the value is filled in.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-build-a-create-user-request"
+        }
+      ]
+    },
+    {
+      "id": "lesson-3-reuse-generated-values-across-requests",
+      "slug": "reuse-generated-values-across-requests",
+      "title": "Reuse Generated Values Across Requests",
+      "partNumber": 3,
+      "description": "A dynamic variable generates a *new* value every time it appears, so `{{$guid}}` in one request never matches `{{$guid}}` in the next. To reuse a value, generate it once, store it in a collection variable and reference that variable instead.",
+      "steps": [
+        {
+          "id": "dynamic-variables-step-5-generate-values-once-with-replacein",
+          "stepNumber": 1,
+          "title": "Generate Values Once With replaceIn()",
+          "description": "A **Before request** script runs before the request is sent. In a script, `pm.variables.replaceIn()` turns a dynamic variable into a real value you can store. You'll generate the user's ID, name and email once and save them as collection variables.\n\n1. Open the **Create User** request, click the **Scripts** tab, then select **Before request**.\n2. Add this script:\n\n   ```javascript\n   // Generate each value once and store it for later requests\n   pm.collectionVariables.set(\"userId\", pm.variables.replaceIn(\"{{$guid}}\"));\n   pm.collectionVariables.set(\"userName\", pm.variables.replaceIn(\"{{$randomFullName}}\"));\n   pm.collectionVariables.set(\"userEmail\", pm.variables.replaceIn(\"{{$randomEmail}}\"));\n   ```\n\n3. Open the **Body** tab and replace the body with this. The first three values now use your own variables, so they have no `$`:\n\n   ```json\n   {\n     \"id\": \"{{userId}}\",\n     \"name\": \"{{userName}}\",\n     \"email\": \"{{userEmail}}\",\n     \"age\": {{$randomInt}},\n     \"createdAt\": \"{{$isoTimestamp}}\"\n   }\n   ```\n\n4. Click **Send**, then click the **User Lifecycle** collection and open its **Variables** tab. `userId`, `userName` and `userEmail` hold the same values as the response.\n5. Click **Save** on the request.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-generate-values-once-with-replacein"
+        },
+        {
+          "id": "dynamic-variables-step-6-capture-a-value-from-the-response",
+          "stepNumber": 2,
+          "title": "Capture a Value From the Response",
+          "description": "Real APIs usually assign IDs on the server, so you capture them from the response. An **After response** script runs once the response arrives. You'll read the ID from the response, store it and add tests that prove the round trip worked.\n\n1. In the **Create User** request, open **Scripts** → **After response**.\n2. Add this script:\n\n   ```javascript\n   const body = pm.response.json().json;\n\n   pm.test(\"User was created\", function () {\n       pm.response.to.have.status(200);\n   });\n\n   pm.test(\"Response email matches the generated email\", function () {\n       pm.expect(body.email).to.eql(pm.collectionVariables.get(\"userEmail\"));\n   });\n\n   // Save the ID returned by the API for the next requests\n   pm.collectionVariables.set(\"createdUserId\", body.id);\n   ```\n\n3. Click **Send**. In the response pane, open the **Test Results** tab. Both tests pass.\n4. Open the collection's **Variables** tab. `createdUserId` now holds the ID from the response. Click **Save**.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-capture-a-value-from-the-response"
+        },
+        {
+          "id": "dynamic-variables-step-7-read-the-user-back",
+          "stepNumber": 3,
+          "title": "Read the User Back",
+          "description": "The values from **Create User** now flow into a different request. This is how you chain requests without copying and pasting IDs.\n\n1. Add a new request to **User Lifecycle** named **Get User**.\n2. Set the method to **GET** and the URL to:\n\n   ```\n   https://postman-echo.com/get?userId={{createdUserId}}&email={{userEmail}}\n   ```\n\n3. Open **Scripts** → **After response** and add:\n\n   ```javascript\n   const args = pm.response.json().args;\n\n   pm.test(\"Fetched the user created earlier\", function () {\n       pm.expect(args.userId).to.eql(pm.collectionVariables.get(\"createdUserId\"));\n       pm.expect(args.email).to.eql(pm.collectionVariables.get(\"userEmail\"));\n   });\n   ```\n\n4. Click **Send**. In the response pane, open the **Test Results** tab. The test passes, using the same ID and email that **Create User** generated. Click **Save**.\n\n**Tip:** If the test fails with `expected undefined`, send **Create User** first. `createdUserId` is only set after it runs.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-read-the-user-back"
+        },
+        {
+          "id": "dynamic-variables-step-8-update-the-user-with-fresh-data",
+          "stepNumber": 4,
+          "title": "Update the User With Fresh Data",
+          "description": "Reused and dynamic values work well together. Keep the stable ID and generate a fresh value for the field you're changing.\n\n1. Add a new request named **Update User**.\n2. Set the method to **PATCH** and the URL to:\n\n   ```\n   https://postman-echo.com/patch\n   ```\n\n3. In **Body** → **raw** → **JSON**, paste:\n\n   ```json\n   {\n     \"id\": \"{{createdUserId}}\",\n     \"name\": \"{{$randomFullName}}\",\n     \"updatedAt\": \"{{$isoTimestamp}}\"\n   }\n   ```\n\n4. Open **Scripts** → **After response** and add:\n\n   ```javascript\n   const body = pm.response.json().json;\n\n   pm.test(\"Updated the same user\", function () {\n       pm.expect(body.id).to.eql(pm.collectionVariables.get(\"createdUserId\"));\n   });\n\n   pm.test(\"Name changed\", function () {\n       pm.expect(body.name).to.not.eql(pm.collectionVariables.get(\"userName\"));\n   });\n   ```\n\n5. Click **Send**. In the response pane, open the **Test Results** tab. Both tests pass. Click **Save**.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-update-the-user-with-fresh-data"
+        }
+      ]
+    },
+    {
+      "id": "lesson-4-trigger-requests-automatically",
+      "slug": "trigger-requests-automatically",
+      "title": "Trigger Requests Automatically",
+      "partNumber": 4,
+      "description": "So far you've clicked **Send** on each request yourself. With `pm.execution.runRequest()`, a script can send another saved request from your collection. Here, **Create User** will trigger a welcome email as soon as it finishes.",
+      "steps": [
+        {
+          "id": "dynamic-variables-step-9-build-a-send-welcome-email-request",
+          "stepNumber": 1,
+          "title": "Build a Send Welcome Email Request",
+          "description": "In a real app, creating a user often kicks off follow-up work, like a welcome email. First you'll build that follow-up as a normal saved request. It reuses the stored user values and generates its own message ID and timestamp.\n\n1. Add a new request to **User Lifecycle** named **Send Welcome Email**.\n2. Set the method to **POST** and the URL to:\n\n   ```\n   https://postman-echo.com/post\n   ```\n\n3. In **Body** → **raw** → **JSON**, paste:\n\n   ```json\n   {\n     \"messageId\": \"{{$guid}}\",\n     \"to\": \"{{userEmail}}\",\n     \"userId\": \"{{createdUserId}}\",\n     \"subject\": \"Welcome, {{userName}}!\",\n     \"sentAt\": \"{{$isoTimestamp}}\"\n   }\n   ```\n\n4. Click **Send**. Expect `200 OK`, with the email and ID from your last **Create User** run in the `json` field.\n5. Click **Save**.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-build-a-send-welcome-email-request"
+        },
+        {
+          "id": "dynamic-variables-step-10-trigger-it-from-create-user",
+          "stepNumber": 2,
+          "title": "Trigger It From Create User",
+          "description": "Now make **Create User** run **Send Welcome Email** on its own. [`pm.execution.runRequest()`](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-execution/) sends a saved request and returns a Promise, so add `await` to get the response. The triggered request reads `{{userEmail}}` and `{{createdUserId}}` from the collection variables, so the email goes to the user you just created.\n\n1. Open **Create User** → **Scripts** → **After response**.\n2. Add this at the **end** of the existing script:\n\n   ```javascript\n   // Automatically send the welcome email for the user just created\n   const emailResponse = await pm.execution.runRequest(\"<send-welcome-email-request-id>\");\n\n   pm.test(\"Welcome email was sent to the new user\", function () {\n       pm.expect(emailResponse.code).to.eql(200);\n       const email = emailResponse.json().json;\n       pm.expect(email.to).to.eql(pm.collectionVariables.get(\"userEmail\"));\n       pm.expect(email.userId).to.eql(pm.collectionVariables.get(\"createdUserId\"));\n   });\n   ```\n\n3. Replace `<send-welcome-email-request-id>`, keeping the quotes. Start typing **Send Welcome Email** between the quotes and pick it from the autocomplete dropdown, which lists the requests in your collection. You don't need to look up an ID.\n4. Click **Send** on **Create User** once. In the response pane, open the **Test Results** tab. All three tests pass, including **Welcome email was sent to the new user**.\n5. Click **Console** in the bottom-left footer of Postman. It lists two requests: the `POST` to `/post` for **Create User**, then the triggered **Send Welcome Email**. Click **Save**.\n\n**Tip:** You can also copy the ID yourself. Open **Send Welcome Email** and click the **Info** icon in the right sidebar, then click **Copy request ID**. If you can't see the right sidebar, it's collapsed, so expand it from the right edge of the window first.\n\n**Tip:** To override variables for just that run, pass a second argument: `pm.execution.runRequest(id, { variables: { userEmail: \"someone@example.com\" } })`.\n\n**Note:** Each script can call `pm.execution.runRequest()` up to 10 times. Request IDs change when you export and re-import a collection, so update them afterwards.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-trigger-it-from-create-user"
+        },
+        {
+          "id": "dynamic-variables-step-11-run-the-whole-workflow",
+          "stepNumber": 3,
+          "title": "Run the Whole Workflow",
+          "description": "Every run generates new data, so you can repeat the whole workflow as often as you like without collisions. The Collection Runner sends your requests in order, and **Create User** still triggers the welcome email on its own.\n\n1. In the left sidebar, hover over the **User Lifecycle** collection, click **⋯** → **Run** to open the Collection Runner.\n2. The requests run in the order you created them. In the request list, **uncheck Send Welcome Email**. **Create User** already triggers it, so leaving it checked sends a duplicate email.\n3. Set **Iterations** to **3** and click **Start run**.\n4. Confirm every test passes in all three iterations, including **Welcome email was sent to the new user**.\n5. Expand **Create User** in two different iterations and compare the request bodies. Each iteration used a different ID, name and email, and each welcome email went to that iteration's user.\n\n**Tip:** If **Get User** or **Update User** fails in the first iteration, check that **Create User** runs before them. They depend on the variables it sets.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-run-the-whole-workflow",
+          "manual": true
+        }
+      ]
+    },
+    {
+      "id": "lesson-5-where-to-go-next",
+      "slug": "where-to-go-next",
+      "title": "Where to Go Next",
+      "partNumber": 5,
+      "description": "Dynamic variables are useful well beyond a create, read and update demo.",
+      "steps": [
+        {
+          "id": "dynamic-variables-step-12-explore-more-uses-of-dynamic-variables",
+          "stepNumber": 1,
+          "title": "Explore More Uses of Dynamic Variables",
+          "description": "Here are three ways to use them in your own projects.\n\n| Use case | How dynamic variables help |\n|----------|----------------------------|\n| **Randomized test seeding** | Run a collection for many iterations to fill a dev or staging database with unique users, orders or products. See [Collection runs](https://learning.postman.com/docs/collections/running-collections/intro-to-collection-runs/). |\n| **Mixing with data files** | Use a CSV or JSON file for the fields that must be specific, and dynamic variables for everything else. See [Data files](https://learning.postman.com/docs/collections/running-collections/working-with-data-files/). |\n| **Mock servers** | Use dynamic variables in an example response body so a mock returns different data on each call. See [Generate dynamic responses](https://learning.postman.com/docs/design-apis/mock-apis/mock-servers/generate-dynamic-responses). |\n\nReference docs:\n\n- [Dynamic variables list](https://learning.postman.com/docs/tests-and-scripts/write-scripts/variables-list/): every `{{$...}}` variable Postman supports\n- [Variables in Postman](https://learning.postman.com/docs/sending-requests/variables/variables/): scopes and precedence\n- [`pm.variables` reference](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-variables/): including `replaceIn()`\n\nOpen the dynamic variables list, pick one variable you haven't used yet, then click **Done**.",
+          "points": 10,
+          "validatorId": "validate-dynamic-variables-explore-more-uses-of-dynamic-variables",
+          "manual": true
+        }
+      ]
+    }
+  ]
+}
