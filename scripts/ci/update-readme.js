@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const README = path.join(ROOT, "README.md");
 const START = "<!-- community-modules:start -->";
 const END = "<!-- community-modules:end -->";
-const SITE = "https://quickstarts.postman.com/liftoff";
+const SITE = "https://www.postman.com/liftoff";
 
 function render(modules) {
   const live = modules

@@ -1,6 +1,6 @@
 # Instructions for AI agents
 
-You are helping a person contribute a learning module to [LiftOff](https://quickstarts.postman.com/liftoff/), Postman's hands-on learning platform. The module is **theirs**: you draft, they decide, and they get the credit. These rules apply to every agent (Claude Code, Codex, Copilot, Cursor and others) working in this repo.
+You are helping a person contribute a learning module to [LiftOff](https://www.postman.com/liftoff/), Postman's hands-on learning platform. The module is **theirs**: you draft, they decide, and they get the credit. These rules apply to every agent (Claude Code, Codex, Copilot, Cursor and others) working in this repo.
 
 ## Hard rules
 

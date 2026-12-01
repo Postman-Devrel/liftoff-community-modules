@@ -1,6 +1,6 @@
 # LiftOff Community Modules
 
-Build a hands-on learning module for [LiftOff](https://quickstarts.postman.com/liftoff/), Postman's learn-by-doing platform, and get credited on every learner's screen.
+Build a hands-on learning module for [LiftOff](https://www.postman.com/liftoff/), Postman's learn-by-doing platform, and get credited on every learner's screen.
 
 You write **one markdown file**. The tooling builds everything else, previews it the way learners will see it, and checks it the way reviewers will. When you open a pull request, a bot tells you exactly what (if anything) to change.
 
