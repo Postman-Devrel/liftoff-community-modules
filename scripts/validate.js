@@ -55,6 +55,7 @@ const CODES = {
   "missing-validator": ["Validators", "#validators"],
   "validator-prefix": ["Validators", "#validators"],
   "validator-export": ["Validators", "#validators"],
+  "validator-points": ["Validators", "#validators"],
   "validator-stub": ["Validators", "#validators"],
   // Credit
   "missing-author": ["Credit", "#get-credit"],
@@ -354,6 +355,14 @@ function checkModule(dir) {
       const exportName = camel(s.validatorId);
       if (!new RegExp(`export\\s+const\\s+${exportName}\\b`).test(src)) {
         err("validator-export", `validators/${s.validatorId}.ts doesn't export "${exportName}".`, `Export it as: export const ${exportName}: ValidatorFn = async (apiKey, context) => { … }`, `validators/${s.validatorId}.ts`);
+      }
+      if (!/pointsAwarded/.test(src)) {
+        err(
+          "validator-points",
+          `validators/${s.validatorId}.ts never sets pointsAwarded, so LiftOff can't build it (every result needs one).`,
+          `Add pointsAwarded to each result: ${s.points ?? "the step's points"} when the step passes, 0 when it fails. Example: return { success: true, message: "Found it!", pointsAwarded: ${s.points ?? 10} };`,
+          `validators/${s.validatorId}.ts`
+        );
       }
       if (!s.manual && /Validator not yet implemented/.test(src)) stubs++;
     }
