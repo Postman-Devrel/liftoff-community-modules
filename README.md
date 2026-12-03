@@ -66,7 +66,9 @@ scripts/                  new, generate, preview, validate
 Modules from this repo that are live in LiftOff, and the people who built them:
 
 <!-- community-modules:start -->
-_Be the first!_
+| Module | Built by |
+|--------|----------|
+| [Dynamic Variables: Generate and Reuse Test Data](https://www.postman.com/liftoff/modules/dynamic-variables/) | [@Redeye04](https://www.postman.com/liftoff/share/contributor/Redeye04/) |
 <!-- community-modules:end -->
 
 ## Help
