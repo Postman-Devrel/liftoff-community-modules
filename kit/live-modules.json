@@ -604,6 +604,46 @@
         "validate-orbit-mcp-discovery-generate-code-from-the-task-brief",
         "validate-orbit-mcp-discovery-repeat-end-to-end-for-a-feature-you-actually-need"
       ]
+    },
+    {
+      "id": "dynamic-variables",
+      "fromCommunity": true,
+      "title": "Dynamic Variables: Generate and Reuse Test Data",
+      "contributors": [
+        {
+          "name": "Hemanth",
+          "github": "Redeye04"
+        }
+      ],
+      "promotedAt": "2026-12-01",
+      "stepIds": [
+        "dynamic-variables-step-1-create-a-workspace",
+        "dynamic-variables-step-2-create-a-collection",
+        "dynamic-variables-step-3-send-your-first-dynamic-variable",
+        "dynamic-variables-step-4-build-a-create-user-request",
+        "dynamic-variables-step-5-generate-values-once-with-replacein",
+        "dynamic-variables-step-6-capture-a-value-from-the-response",
+        "dynamic-variables-step-7-read-the-user-back",
+        "dynamic-variables-step-8-update-the-user-with-fresh-data",
+        "dynamic-variables-step-9-build-a-send-welcome-email-request",
+        "dynamic-variables-step-10-trigger-it-from-create-user",
+        "dynamic-variables-step-11-run-the-whole-workflow",
+        "dynamic-variables-step-12-explore-more-uses-of-dynamic-variables"
+      ],
+      "validatorIds": [
+        "validate-dynamic-variables-create-a-workspace",
+        "validate-dynamic-variables-create-a-collection",
+        "validate-dynamic-variables-send-your-first-dynamic-variable",
+        "validate-dynamic-variables-build-a-create-user-request",
+        "validate-dynamic-variables-generate-values-once-with-replacein",
+        "validate-dynamic-variables-capture-a-value-from-the-response",
+        "validate-dynamic-variables-read-the-user-back",
+        "validate-dynamic-variables-update-the-user-with-fresh-data",
+        "validate-dynamic-variables-build-a-send-welcome-email-request",
+        "validate-dynamic-variables-trigger-it-from-create-user",
+        "validate-dynamic-variables-run-the-whole-workflow",
+        "validate-dynamic-variables-explore-more-uses-of-dynamic-variables"
+      ]
     }
   ]
 }
