@@ -99,7 +99,7 @@ Step descriptions are the ONLY thing the learner sees. They must be **self-conta
 | Preamble              | Always, before the numbered instructions | 1–2 sentences on what this step accomplishes and why — never open cold with "1. Open..."   |
 | Numbered instructions | Always                                   | 1. Open the request 2. Set the body 3. Click Send                                          |
 | JSON payloads         | Any step with a request body             | Full JSON in a fenced code block                                                           |
-| AI/Agent Mode prompts | Any step using Postman Agent Mode        | Exact prompt in a blockquote                                                               |
+| AI/Agent Mode prompts | Any step using Postman Agent Mode        | Exact prompt in a `prompt` fence                                                           |
 | Expected outcomes     | Always                                   | "Expect `201 Created`", "Dashboard appears in Visualize tab"                               |
 | Troubleshooting tips  | When common errors exist                 | "If you get a 401, check that apiKey is set"                                               |
 | Reference tables      | When choosing from allowed values        | Table of valid phases, categories, etc.                                                    |
@@ -146,14 +146,19 @@ Keep module-specific post-step notes (troubleshooting, expected outcome) after t
 
 LiftOff renders some fenced blocks as purpose-built components. Using the right fence tag is all it takes: there is no extra setup, and `/liftoff-module create` follows the same table. A plain, untagged fence still works, but it shows as unstyled text, so prefer these.
 
+> **Important:** [docs/module-style-guide.md](./module-style-guide.md) is the full standard for how every block, title and callout must look, and CI enforces it. The table below is a summary. If the two ever disagree, the style guide wins.
+
 | Content | Fence tag | Renders as | Notes |
 | --- | --- | --- | --- |
 | Postman script (pre-request, post-response, mock handler) | `javascript` | Editor window: `script.js` tab, line-number gutter, syntax colours, copy button | Scripts over 22 lines collapse to 18 with a "show all" toggle |
 | Request or response body | `json` | Same editor window as `body.json` | Use `json-editable` when the learner must change values |
 | A request URL | _no tag_ (or `http`, `url`, `text`) | Request bar: method pill, highlighted `{{variables}}`, query keys and values, copy button | **One URL per fence, one line.** Optional leading method: `GET {{baseUrl}}/items` |
+| YAML shown for reference (not a file the learner saves) | `yaml` | Same editor window as `config.yaml`, with key, string and number colours | Use `file` with `#! file: path` for a file the learner saves |
 | SQL | `sql` | Query editor with a ▶ run button | Optional `#! view: name` first line, and a CSV example result after a `---` line |
 | A data file the learner saves | `dataset` | Table preview with a **download** button, a raw-file toggle and a copy button | First line `#! file: accounts.csv` (or `.json`). Optional `#! source: Local file` |
-| Terminal commands | `bash` | Standard code block with copy button | Do not put a lone URL here |
+| Terminal commands | `terminal` | Terminal window with a copy button and a tick box per command | First line `#! title: zsh — ~/folder`, then `$ command` lines. Not `bash` |
+| A prompt to paste into an AI agent | `prompt` | Agent window with a copy button | First line `#! title: Postman Agent Mode` or `Claude Code — ~/folder`. Not a blockquote |
+| A file the learner saves (YAML, `.env`, JSON) | `file` | File window with copy, copy-as-shell and download | First line `#! file: path/to/file.ext`. Not `env` |
 | Editable values (workspace names, etc.) | `text-editable` | Editable field with profile prefill | See Workspace creation steps |
 
 Examples:
@@ -189,9 +194,9 @@ id,title,done
 ```
 ````
 
-**Check your fences.** Run `npm run lint:content` (or `npm run lint:content -- <module-id>`). It warns about fences that dodge the styling, such as untagged JSON or scripts, SQL without `sql`, several URLs in one fence, JSON tagged as a script, a `csv` fence instead of `dataset`, or a lone URL in a `bash` fence. It is **warn-only**: it always exits 0 and never fails the build. The same scan runs in `tests/unit/content-lint.test.ts`; see its output with `npx vitest run tests/unit/content-lint.test.ts --reporter=verbose`.
+**Check your content.** Run `npm run lint:content -- <module-id>` before you open a pull request. It checks fences, titles and callouts against the [style guide](./module-style-guide.md): untagged JSON, scripts or SQL, several URLs in one fence, `bash` instead of `terminal`, blockquote prompts, `env` and `csv` fences, missing terminal or prompt titles, and callout labels the renderer doesn't style. It **fails** (exit 1) when a module has more warnings than `scripts/content-lint-baseline.json` allows. Modules written before the guide keep the warnings they had; a new module is allowed none, so fix them rather than adding to the baseline. The same check runs in CI and in `tests/unit/content-lint.test.ts`.
 
-Code: `src/components/lesson/LessonCodeFence.tsx` routes each tag to its component (`script/EditorBlock.tsx`, `url/UrlBlock.tsx`, `dataset/SqlBlock.tsx`, `dataset/DatasetBlock.tsx`). The rules live in `src/lib/content-lint.ts`.
+Code: `src/components/lesson/LessonCodeFence.tsx` routes each tag to its component (`script/EditorBlock.tsx`, `url/UrlBlock.tsx`, `dataset/SqlBlock.tsx`, `dataset/DatasetBlock.tsx`). The rules live in `src/lib/content-lint.ts`, and the baseline logic in `scripts/content-lint-check.ts`.
 
 ### Step widgets (optional)
 

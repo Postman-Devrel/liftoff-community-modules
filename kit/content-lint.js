@@ -10,6 +10,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.extractFences = extractFences;
+exports.proseLines = proseLines;
 exports.lintContent = lintContent;
 /** Splits markdown into fenced blocks. Handles indented and 4-backtick fences. */
 function extractFences(md) {
@@ -33,7 +34,112 @@ function extractFences(md) {
     }
     return fences;
 }
+/** Lines that are not inside a fenced block. Same fence rules as `extractFences`. */
+function proseLines(md) {
+    const out = [];
+    const lines = md.replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+        const open = lines[i].match(/^\s*(`{3,})/);
+        if (!open) {
+            out.push({ text: lines[i], line: i + 1 });
+            continue;
+        }
+        const ticks = open[1].length;
+        let j = i + 1;
+        for (; j < lines.length; j++) {
+            const close = lines[j].match(/^\s*(`{3,})\s*$/);
+            if (close && close[1].length >= ticks)
+                break;
+        }
+        i = j;
+    }
+    return out;
+}
 const PLAIN = new Set(["", "text", "txt", "plaintext"]);
+/** Fence tags LiftOff turns into a styled component. See LessonCodeFence.tsx. */
+const STYLED_TAGS = [
+    "terminal",
+    "prompt",
+    "file",
+    "dataset",
+    "sql",
+    "javascript",
+    "json",
+    "json-editable",
+    "yaml",
+    "text-editable",
+    "cli-api-key",
+];
+/** Tags that are fine as they are, so they are never reported as a typo. */
+const KNOWN_TAGS = new Set([
+    ...STYLED_TAGS,
+    "js",
+    "yml",
+    "editable",
+    "http",
+    "url",
+    "text",
+    "txt",
+    "plaintext",
+    "bash",
+    "sh",
+    "shell",
+    "zsh",
+    "console",
+    "env",
+    "markdown",
+    "md",
+    "html",
+    "css",
+    "xml",
+    "python",
+    "py",
+    "ts",
+    "typescript",
+    "tsx",
+    "jsx",
+    "java",
+    "go",
+    "rust",
+    "ruby",
+    "php",
+    "diff",
+    "ini",
+    "toml",
+    "graphql",
+    "powershell",
+    "dockerfile",
+    "csv",
+    "key-path-section",
+    "key-path-compact",
+    "key-path-switch",
+    "artemis-key-copy",
+]);
+const SHELL_TAGS = /^(bash|sh|shell|zsh|console)$/;
+/** Callout labels the renderer styles (CalloutParagraph.tsx). Keep in step with it. */
+const CALLOUT_ALIASES = /^(caution|warning|warn|danger|hint|pro[ -]?tip|liftoff tip|heads-up|a note on\b.*|note that)$/i;
+function editDistance(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++)
+        d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+            d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+    }
+    return d[a.length][b.length];
+}
+/** The `#! key: value` lines at the top of a fence body. */
+function leadingDirectives(body) {
+    const found = {};
+    for (const line of body.split("\n")) {
+        const m = line.match(/^#!\s*([a-z-]+):\s*(.*)$/i);
+        if (!m)
+            break;
+        found[m[1].toLowerCase()] = m[2].trim();
+    }
+    return found;
+}
 const PM_API = /\bpm\.(test|expect|response|request|environment|variables|collectionVariables|globals|iterationData|datasets|sendRequest|execution|info)\b/;
 const SQL_START = /^\s*(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE)\b/i;
 const URL_LINE = /^(?:(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+)?(?:https?:\/\/|\{\{)\S*$/;
@@ -75,8 +181,67 @@ function lintContent(md) {
         if (f.lang === "csv") {
             warn("csv-fence", f, "Use ```dataset with `#! file: name.csv` so learners get a table and a download button.");
         }
-        if (/^(bash|sh|shell|zsh)$/.test(f.lang) && lines.length === 1 && URL_LINE.test(lines[0].trim())) {
-            warn("url-in-shell-fence", f, "A lone URL does not belong in a shell fence. Remove the language so it renders as a request bar.");
+        if (SHELL_TAGS.test(f.lang)) {
+            if (lines.length === 1 && URL_LINE.test(lines[0].trim())) {
+                warn("url-in-shell-fence", f, "A lone URL does not belong in a shell fence. Remove the language so it renders as a request bar.");
+            }
+            else {
+                warn("shell-fence", f, "Commands the learner runs go in a ```terminal fence: `#! title: zsh — ~/project`, then one `$ command` per line.");
+            }
+        }
+        if (f.lang === "env" || f.lang === "dotenv") {
+            warn("env-fence", f, "A .env file the learner saves belongs in a ```file fence with `#! file: .env`.");
+        }
+        if (!KNOWN_TAGS.has(f.lang) && f.lang) {
+            const near = STYLED_TAGS.find((t) => editDistance(f.lang, t) <= 2 || (f.lang.length >= 5 && t.startsWith(f.lang)));
+            if (near) {
+                warn("fence-tag-typo", f, `Unknown fence tag \`${f.lang}\`, so it renders as plain code. Did you mean \`${near}\`?`);
+            }
+        }
+        const directives = leadingDirectives(f.body);
+        if (f.lang === "terminal") {
+            if (!directives.title) {
+                warn("terminal-no-title", f, "Give the terminal a title: `#! title: zsh — ~/project`.");
+            }
+            else if (!directives.title.includes(" — ")) {
+                warn("terminal-title-shape", f, `Terminal title "${directives.title}" should read \`<shell> — <folder>\`, with an em dash, e.g. \`zsh — ~/project\`.`);
+            }
+        }
+        if (f.lang === "prompt" && !directives.title) {
+            warn("prompt-no-title", f, "Give the prompt a title: `#! title: Claude Code — ~/project` or `#! title: Postman Agent Mode`.");
+        }
+        if (f.lang === "file" && !directives.file) {
+            warn("file-no-name", f, "A file fence needs its path on the first line: `#! file: path/to/file.ext`.");
+        }
+    }
+    let prevQuote = false;
+    for (const p of proseLines(md)) {
+        const quote = /^\s*>/.test(p.text);
+        const calloutQuote = /^\s*>\s*\*\*(Note|Tip|Important|Validation|Heads up):?\*\*/i.test(p.text);
+        // Every blockquote renders as a copyable prompt, so a quote that is not a
+        // (separately reported) callout is a prompt written the old way.
+        if (quote && !prevQuote && !calloutQuote) {
+            warnings.push({
+                rule: "prompt-blockquote",
+                line: p.line,
+                message: "A blockquote renders as a copyable prompt. Put prompts in a ```prompt fence (`#! title:` first) and never use a blockquote for anything else. See the module style guide.",
+            });
+        }
+        prevQuote = quote;
+        if (/^\s*>\s*\*\*(Note|Tip|Important|Validation|Heads up):?\*\*/i.test(p.text)) {
+            warnings.push({
+                rule: "callout-blockquote",
+                line: p.line,
+                message: "A callout in a blockquote gets a \"Copy prompt\" button and looks like a prompt. Drop the `> ` so it is a plain paragraph.",
+            });
+        }
+        const label = p.text.match(/^\s*(?:>\s*)?\*\*([^*]+?):?\*\*:?/);
+        if (label && CALLOUT_ALIASES.test(label[1].trim())) {
+            warnings.push({
+                rule: "callout-label",
+                line: p.line,
+                message: `"${label[1].trim()}" is not a styled callout, so it renders as plain text. Use Note, Tip, Important or Validation.`,
+            });
         }
     }
     return warnings;

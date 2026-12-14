@@ -338,6 +338,38 @@
       ]
     },
     {
+      "id": "native-git-simulations",
+      "fromCommunity": false,
+      "stepIds": [
+        "native-git-simulations-step-1-confirm-your-github-fork",
+        "native-git-simulations-step-2-verify-your-deskly-mock-on-github",
+        "native-git-simulations-step-3-start-a-branch-for-the-simulation",
+        "native-git-simulations-step-4-generate-a-notifications-mock",
+        "native-git-simulations-step-5-group-the-mocks-into-a-simulation",
+        "native-git-simulations-step-6-run-the-simulation-and-call-it",
+        "native-git-simulations-step-7-add-faults-in-a-second-simulation",
+        "native-git-simulations-step-8-see-the-failures-happen",
+        "native-git-simulations-step-9-point-your-collection-at-the-simulation",
+        "native-git-simulations-step-10-run-the-collection-against-the-simulation",
+        "native-git-simulations-step-11-add-a-ci-workflow-and-push-to-github",
+        "native-git-simulations-step-12-push-and-deploy-the-simulation-optional"
+      ],
+      "validatorIds": [
+        "validate-native-git-simulations-confirm-your-github-fork",
+        "validate-native-git-simulations-verify-your-deskly-mock-on-github",
+        "validate-native-git-simulations-start-a-branch-for-the-simulation",
+        "validate-native-git-simulations-generate-a-notifications-mock",
+        "validate-native-git-simulations-group-the-mocks-into-a-simulation",
+        "validate-native-git-simulations-run-the-simulation-and-call-it",
+        "validate-native-git-simulations-add-faults-in-a-second-simulation",
+        "validate-native-git-simulations-see-the-failures-happen",
+        "validate-native-git-simulations-point-your-collection-at-the-simulation",
+        "validate-native-git-simulations-run-the-collection-against-the-simulation",
+        "validate-native-git-simulations-add-a-ci-workflow-and-push-to-github",
+        "validate-native-git-simulations-push-and-deploy-the-simulation-optional"
+      ]
+    },
+    {
       "id": "native-git-cloud-view",
       "fromCommunity": false,
       "stepIds": [
