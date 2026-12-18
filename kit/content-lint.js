@@ -69,6 +69,7 @@ const STYLED_TAGS = [
     "yaml",
     "text-editable",
     "cli-api-key",
+    "crew-id",
 ];
 /** Tags that are fine as they are, so they are never reported as a typo. */
 const KNOWN_TAGS = new Set([
