@@ -25,6 +25,7 @@ How to build a module is in [creating-a-module.md](./liftoff-reference.md). This
 | A CSV or JSON data file to download | ` ```dataset ` | Table preview with download |
 | A name or sentence the learner personalises | ` ```text-editable ` | Editable field with profile prefill |
 | `postman login` with the learner's own key | ` ```cli-api-key ` | Masked command |
+| The learner's All Systems Go crew ID | ` ```crew-id ` | Their ID with a Copy button. Empty body |
 | YAML shown for reference, not saved | ` ```yaml ` | Editor window (`config.yaml`) |
 
 Never leave a fence untagged unless it is a single URL. Never use `bash`, `sh`, `env`, `csv` or a blockquote for anything in this table.
@@ -134,6 +135,15 @@ One URL per fence. If you have three URLs, write three fences, each with the sen
 ````
 
 Workspace creation has its own standard flow: see "Workspace creation steps" in [creating-a-module.md](./liftoff-reference.md).
+
+### Personalised values
+
+`crew-id` shows the learner's All Systems Go crew ID with a Copy button, so a step that asks for it can offer it in place. Leave the fence body empty.
+
+````markdown
+```crew-id
+```
+````
 
 ### API key commands
 
